@@ -88,7 +88,7 @@ def _seeds(TM, mm):
     jac_zero = np.zeros_like(jac_etaH)
 
     _, Gam = _primal(RES, TM, mm)
-    jac_Gam = np.zeros(Gam.shape + (RES.size, ), dtype=Gam.dtype)
+    jac_Gam = np.zeros(Gam.shape + (1, ), dtype=Gam.dtype)
     if TM != mm:  # TM non-MM and TE-MM
         _fill_jac_Gam_TM(jac_Gam, Gam, LAMBD, etaH, etaV, zetaH,
                          jac_etaH, jac_etaV)
