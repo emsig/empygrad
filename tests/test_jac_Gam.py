@@ -56,7 +56,7 @@ def test_fill_jac_Gam_res_fd(TM, mm):
 
     Gam = _gam(RES, TM, mm)
     nlay = RES.size
-    jac_Gam = np.zeros(Gam.shape + (nlay, ), dtype=Gam.dtype)
+    jac_Gam = np.zeros(Gam.shape + (1, ), dtype=Gam.dtype)
 
     # Same dispatch as in the kernel: always pre-swap values and seeds.
     if TM != mm:  # TM non-MM and TE-MM
@@ -76,4 +76,8 @@ def test_fill_jac_Gam_res_fd(TM, mm):
         # is the round-off floor of the FD (relevant for the air layer).
         atol = max(1e-8*np.abs(fd).max(), 1e2*np.finfo(float).eps*abs(
             Gam).max()/h)
-        assert_allclose(jac_Gam[..., k], fd, rtol=1e-6, atol=atol)
+        # jac_Gam stores only layer k, as the other layers do not depend on
+        # res[k].
+        jac = np.zeros_like(fd)
+        jac[:, :, k, :] = jac_Gam[:, :, k, :, 0]
+        assert_allclose(jac, fd, rtol=1e-6, atol=atol)
