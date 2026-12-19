@@ -24,12 +24,13 @@ from empygrad import model
 from empygrad import utils
 
 # Import most important functions
-from empygrad.model import eta_seeds, fem_jac
+from empygrad.model import eta_seeds, fem_jac, bipole, dipole
 
 # Re-exported from empymod
 from empymod.utils import Report
 
-__all__ = ["kernel", "model", "utils", "eta_seeds", "fem_jac", "Report"]
+__all__ = ["kernel", "model", "utils", "eta_seeds", "fem_jac", "bipole",
+           "dipole", "Report"]
 
 # Version defined in utils, so we can easier use it within the package itself.
 __version__ = utils.__version__

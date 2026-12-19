@@ -14,7 +14,7 @@ authors = [
     {name = "The emsig community", email = "info@emsig.xyz"},
 ]
 dependencies = [
-    "empymod>=2.6",
+    "empymod>=2.7",
     "numpy>=2.0.0",
     "numba",
 ]

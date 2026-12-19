@@ -29,11 +29,14 @@ from empymod import transform
 from empymod.model import fem
 from empymod.utils import check_hankel
 
+# Re-exported from empymod (with gradient=True, they call empygrad)
+from empymod.model import bipole, dipole
+
 
 _ETA_TYPE_PARAMS = frozenset({"res"})
 _ALL_JAC_PARAMS = frozenset({"res"})
 
-__all__ = ['eta_seeds', 'fem_jac']
+__all__ = ['eta_seeds', 'fem_jac', 'bipole', 'dipole']
 
 
 def __dir__():

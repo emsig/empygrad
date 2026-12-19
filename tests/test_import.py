@@ -9,6 +9,15 @@ def test_package_import():
     assert empygrad.__version__
 
 
+def test_reexports():
+    """bipole and dipole are empymod's."""
+    import empygrad
+    import empymod
+
+    assert empygrad.bipole is empygrad.model.bipole is empymod.bipole
+    assert empygrad.dipole is empygrad.model.dipole is empymod.dipole
+
+
 def test_all_dir():
     assert set(kernel.__all__) == set(dir(kernel))
     assert set(model.__all__) == set(dir(model))
