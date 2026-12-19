@@ -332,6 +332,8 @@ def bipole(src, rec, depth, res, freqtime, signal=None, aniso=None,
         equations_public.pdf. The function then returns ``(EM, J)``, where
         ``J`` is an ndarray of shape ``EM.shape + (nlayer, )``, and
         ``J[..., k]`` is the derivative of EM with respect to ``res[k]``.
+        ``aniso`` is held fixed, so the vertical resistivity
+        ``res*aniso**2`` changes with ``res``.
         If False, the call is passed on to :func:`empymod.model.bipole`.
 
         The integration over the finite dipoles, the geometrical factors, and
@@ -840,6 +842,8 @@ def dipole(src, rec, depth, res, freqtime, signal=None, ab=11, aniso=None,
         equations_public.pdf. The function then returns ``(EM, J)``, where
         ``J`` is an ndarray of shape ``EM.shape + (nlayer, )``, and
         ``J[..., k]`` is the derivative of EM with respect to ``res[k]``.
+        ``aniso`` is held fixed, so the vertical resistivity
+        ``res*aniso**2`` changes with ``res``.
         If False, the call is passed on to :func:`empymod.model.dipole`.
 
         For ``ht='dlf'``, the Jacobian uses the same DLF as EM (standard,

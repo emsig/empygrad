@@ -154,7 +154,8 @@ jobs:
       - name: Test with pytest
         shell: bash -l {0}
         run: |
-          make install
+          # No deps: keep empymod main, despite the bound in pyproject.toml.
+          python -m pip install --no-deps -e .
           pytest
 
   coveralls_finish:

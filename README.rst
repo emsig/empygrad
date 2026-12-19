@@ -14,6 +14,10 @@ The functions ``empygrad.bipole`` and ``empygrad.dipole`` take the same
 arguments as their empymod counterparts, plus the keyword ``gradient``. If
 True, they return ``(EM, J)``, where ``J[..., k]`` is the derivative of
 ``EM`` with respect to ``res[k]``, in the frequency and time domains.
+These two functions are the public API; ``empygrad.kernel`` is internal.
+
+This is an early release, and the API will change: the gradients will become
+available through empymod itself, with empygrad as an optional dependency.
 
 The derivation of the analytical derivatives is in `equations_public.pdf
 <https://github.com/emsig/empygrad/blob/main/docs/equations_public.pdf>`_.

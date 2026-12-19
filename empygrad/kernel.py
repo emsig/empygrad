@@ -98,7 +98,7 @@ def wavenumber(zsrc, zrec, lsrc, lrec, depth, etaH, etaV, zetaH, zetaV,
 
     Parameters
     ----------
-    jac_etaH, jac_etaV : ndarray, shape (nfreq, nlayer, nparam)
+    jac_etaH, jac_etaV : ndarray, shape (nfreq, nlayer, nlayer_res)
         Derivatives of ``etaH``, ``etaV`` w.r.t. the parameters, as returned
         by :func:`empygrad.model._stacked_eta_seeds`. Required; without
         Jacobian use :func:`empymod.kernel.wavenumber`.
@@ -122,7 +122,7 @@ def wavenumber(zsrc, zrec, lsrc, lrec, depth, etaH, etaV, zetaH, zetaV,
     PTM, PTE, jPTM, jPTE = greenfct(
             zsrc, zrec, lsrc, lrec, depth, etaH, etaV, zetaH, zetaV, lambd,
             ab, xdirect, msrc, mrec, jac_etaH, jac_etaV)
-    nparam = jPTM.shape[3]
+    nlayer_res = jPTM.shape[3]
 
     # ** AB-SPECIFIC COLLECTION OF PJ0, PJ1, AND PJ0b
 
@@ -154,7 +154,7 @@ def wavenumber(zsrc, zrec, lsrc, lrec, depth, etaH, etaV, zetaH, zetaV,
         for ii in range(noff):
             for iv in range(nlambda):
                 Ptot[i, ii, iv] = (PTM[i, ii, iv] + PTE[i, ii, iv])/fourpi
-                for k in range(nparam):
+                for k in range(nlayer_res):
                     jPtot[i, ii, iv, k] = (
                             jPTM[i, ii, iv, k] + jPTE[i, ii, iv, k])/fourpi
 
@@ -174,7 +174,7 @@ def wavenumber(zsrc, zrec, lsrc, lrec, depth, etaH, etaV, zetaH, zetaV,
                 for iv in range(nlambda):
                     PJ0b[i, ii, iv] = sign/2*Ptot[i, ii, iv]*lambd[ii, iv]
                     PJ1[i, ii, iv] = -sign*Ptot[i, ii, iv]
-                    for k in range(nparam):
+                    for k in range(nlayer_res):
                         jPJ0b[i, ii, iv, k] = sign/2*jPtot[
                                 i, ii, iv, k]*lambd[ii, iv]
                         jPJ1[i, ii, iv, k] = -sign*jPtot[i, ii, iv, k]
@@ -188,7 +188,7 @@ def wavenumber(zsrc, zrec, lsrc, lrec, depth, etaH, etaV, zetaH, zetaV,
                     for iv in range(nlambda):
                         PJ0[i, ii, iv] = PTM[i, ii, iv] - PTE[i, ii, iv]
                         PJ0[i, ii, iv] *= lambd[ii, iv]/eightpi
-                        for k in range(nparam):
+                        for k in range(nlayer_res):
                             jPJ0[i, ii, iv, k] = (
                                     jPTM[i, ii, iv, k] - jPTE[i, ii, iv, k]
                                     )*lambd[ii, iv]/eightpi
@@ -201,7 +201,7 @@ def wavenumber(zsrc, zrec, lsrc, lrec, depth, etaH, etaV, zetaH, zetaV,
                 for iv in range(nlambda):
                     dlambd = lambd[ii, iv]*lambd[ii, iv]
                     PJ1[i, ii, iv] = sign*Ptot[i, ii, iv]*dlambd
-                    for k in range(nparam):
+                    for k in range(nlayer_res):
                         jPJ1[i, ii, iv, k] = sign*jPtot[i, ii, iv, k]*dlambd
 
     elif ab in [33, ]:                            # Eq 116
@@ -210,7 +210,7 @@ def wavenumber(zsrc, zrec, lsrc, lrec, depth, etaH, etaV, zetaH, zetaV,
                 for iv in range(nlambda):
                     tlambd = lambd[ii, iv]*lambd[ii, iv]*lambd[ii, iv]
                     PJ0[i, ii, iv] = sign*Ptot[i, ii, iv]*tlambd
-                    for k in range(nparam):
+                    for k in range(nlayer_res):
                         jPJ0[i, ii, iv, k] = sign*jPtot[i, ii, iv, k]*tlambd
 
     # Return PJ0, PJ1, PJ0b
@@ -247,7 +247,7 @@ def greenfct(zsrc, zrec, lsrc, lrec, depth, etaH, etaV, zetaH, zetaV,
 
     Parameters
     ----------
-    jac_etaH, jac_etaV : ndarray, shape (nfreq, nlayer, nparam)
+    jac_etaH, jac_etaV : ndarray, shape (nfreq, nlayer, nlayer_res)
         Derivatives of ``etaH``, ``etaV`` w.r.t. the parameters, as returned
         by :func:`empygrad.model._stacked_eta_seeds`.
 
@@ -263,7 +263,7 @@ def greenfct(zsrc, zrec, lsrc, lrec, depth, etaH, etaV, zetaH, zetaV,
     """
     nfreq, nlayer = etaH.shape
     noff, nlambda = lambd.shape
-    nparam = jac_etaH.shape[2]
+    nlayer_res = jac_etaH.shape[2]
 
     # Pre-swap values and seeds, used for the derivative of Gam.
     oetaH, oetaV, ozetaH = etaH, etaV, zetaH
@@ -319,7 +319,7 @@ def greenfct(zsrc, zrec, lsrc, lrec, depth, etaH, etaV, zetaH, zetaV,
         # Derivative of Gam, eq. (2.17)–(2.21), equations_public.pdf; TE-MM
         # is identical in form to TM with the pre-swap values, TM-MM to TE.
         # Requires that parameter k only affects layer k % nlayer (diagonal).
-        jGam = np.zeros((nfreq, noff, nlayer, nlambda, nparam//nlayer),
+        jGam = np.zeros((nfreq, noff, nlayer, nlambda, nlayer_res//nlayer),
                         etaH.dtype)
         if TM != (msrc and mrec):
             _fill_jac_Gam_TM(jGam, Gam, lambd, oetaH, oetaV, ozetaH,
@@ -329,7 +329,7 @@ def greenfct(zsrc, zrec, lsrc, lrec, depth, etaH, etaV, zetaH, zetaV,
 
         # Gamma in receiver layer
         lrecGam = Gam[:, :, lrec, :]
-        jlrecGam = np.zeros((nfreq, noff, nlambda, nparam), etaH.dtype)
+        jlrecGam = np.zeros((nfreq, noff, nlambda, nlayer_res), etaH.dtype)
         for b in range(jGam.shape[4]):
             jlrecGam[:, :, :, b*nlayer+lrec] = jGam[:, :, lrec, :, b]
 
@@ -353,7 +353,7 @@ def greenfct(zsrc, zrec, lsrc, lrec, depth, etaH, etaV, zetaH, zetaV,
                             Wu[i, ii, iv] = np.exp(-lrecGam[i, ii, iv]*ddepth)
 
                             # eq. (2.49), equations_public.pdf
-                            for k in range(nparam):
+                            for k in range(nlayer_res):
                                 jWu[i, ii, iv, k] = -ddepth*jlrecGam[
                                         i, ii, iv, k]*Wu[i, ii, iv]
 
@@ -365,7 +365,7 @@ def greenfct(zsrc, zrec, lsrc, lrec, depth, etaH, etaV, zetaH, zetaV,
                             Wd[i, ii, iv] = np.exp(-lrecGam[i, ii, iv]*ddepth)
 
                             # eq. (2.50), equations_public.pdf
-                            for k in range(nparam):
+                            for k in range(nlayer_res):
                                 jWd[i, ii, iv, k] = -ddepth*jlrecGam[
                                         i, ii, iv, k]*Wd[i, ii, iv]
 
@@ -388,7 +388,7 @@ def greenfct(zsrc, zrec, lsrc, lrec, depth, etaH, etaV, zetaH, zetaV,
                             green[i, ii, iv] -= Pd[i, ii, iv]*Wd[i, ii, iv]
 
                             # eq. (2.47)–(2.48), equations_public.pdf
-                            for k in range(nparam):
+                            for k in range(nlayer_res):
                                 jgreen[i, ii, iv, k] = (
                                     jPu[i, ii, iv, k]*Wu[i, ii, iv] +
                                     Pu[i, ii, iv]*jWu[i, ii, iv, k] -
@@ -403,7 +403,7 @@ def greenfct(zsrc, zrec, lsrc, lrec, depth, etaH, etaV, zetaH, zetaV,
                             green[i, ii, iv] += Pd[i, ii, iv]*Wd[i, ii, iv]
 
                             # eq. (2.47)–(2.48), equations_public.pdf
-                            for k in range(nparam):
+                            for k in range(nlayer_res):
                                 jgreen[i, ii, iv, k] = (
                                     jPu[i, ii, iv, k]*Wu[i, ii, iv] +
                                     Pu[i, ii, iv]*jWu[i, ii, iv, k] +
@@ -435,7 +435,7 @@ def greenfct(zsrc, zrec, lsrc, lrec, depth, etaH, etaV, zetaH, zetaV,
                             green[i, ii, iv] += directf
 
                             # Derivative of the direct field
-                            for k in range(nparam):
+                            for k in range(nlayer_res):
                                 jgreen[i, ii, iv, k] -= ddepth*jlrecGam[
                                         i, ii, iv, k]*directf
 
@@ -456,7 +456,7 @@ def greenfct(zsrc, zrec, lsrc, lrec, depth, etaH, etaV, zetaH, zetaV,
 
                         # exp(-Gam*inf) = 0 has a zero derivative
                         if np.isfinite(ddepth):
-                            for k in range(nparam):
+                            for k in range(nlayer_res):
                                 jfexp[i, ii, iv, k] = -ddepth*jlrecGam[
                                         i, ii, iv, k]*fexp[i, ii, iv]
 
@@ -478,7 +478,7 @@ def greenfct(zsrc, zrec, lsrc, lrec, depth, etaH, etaV, zetaH, zetaV,
                                     Wu[i, ii, iv] + pmw*Rm[i, ii, 0, iv] *
                                     fexp[i, ii, iv]*Wd[i, ii, iv])
 
-                            for k in range(nparam):
+                            for k in range(nlayer_res):
                                 jgreen[i, ii, iv, k] = jPu[i, ii, iv, k]*(
                                     Wu[i, ii, iv] + pmw*Rm[i, ii, 0, iv] *
                                     fexp[i, ii, iv]*Wd[i, ii, iv]
@@ -502,7 +502,7 @@ def greenfct(zsrc, zrec, lsrc, lrec, depth, etaH, etaV, zetaH, zetaV,
                                     fexp[i, ii, iv]*Wu[i, ii, iv])
 
                             iR = abs(lsrc-lrec)
-                            for k in range(nparam):
+                            for k in range(nlayer_res):
                                 jgreen[i, ii, iv, k] = jPd[i, ii, iv, k]*(
                                     pmw*Wd[i, ii, iv] +
                                     Rp[i, ii, iR, iv] *
@@ -536,7 +536,7 @@ def greenfct(zsrc, zrec, lsrc, lrec, depth, etaH, etaV, zetaH, zetaV,
         for i in range(nfreq):
             for ii in range(noff):
                 for iv in range(nlambda):
-                    for k in range(nparam):
+                    for k in range(nlayer_res):
                         dlog = (_dGam(jgamTM, i, ii, lrec, iv, k) /
                                 gamTM[i, ii, lrec, iv] -
                                 jetaH[i, lrec, k]/etaH[i, lrec])
@@ -557,7 +557,7 @@ def greenfct(zsrc, zrec, lsrc, lrec, depth, etaH, etaV, zetaH, zetaV,
             fact = etaH[i, lsrc]/etaH[i, lrec]
             for ii in range(noff):
                 for iv in range(nlambda):
-                    for k in range(nparam):
+                    for k in range(nlayer_res):
                         dlog = (jetaH[i, lsrc, k]/etaH[i, lsrc] -
                                 jetaH[i, lrec, k]/etaH[i, lrec] +
                                 _dGam(jgamTM, i, ii, lrec, iv, k) /
@@ -578,7 +578,7 @@ def greenfct(zsrc, zrec, lsrc, lrec, depth, etaH, etaV, zetaH, zetaV,
             fact = etaH[i, lsrc]/etaH[i, lrec]/etaV[i, lsrc]
             for ii in range(noff):
                 for iv in range(nlambda):
-                    for k in range(nparam):
+                    for k in range(nlayer_res):
                         dlog = (jetaH[i, lsrc, k]/etaH[i, lsrc] -
                                 jetaH[i, lrec, k]/etaH[i, lrec] -
                                 jetaV[i, lsrc, k]/etaV[i, lsrc] +
@@ -599,7 +599,7 @@ def greenfct(zsrc, zrec, lsrc, lrec, depth, etaH, etaV, zetaH, zetaV,
         for i in range(nfreq):
             for ii in range(noff):
                 for iv in range(nlambda):
-                    for k in range(nparam):
+                    for k in range(nlayer_res):
                         dlog = -jetaV[i, lrec, k]/etaV[i, lrec]
                         jGTM[i, ii, iv, k] = (
                                 jGTM[i, ii, iv, k] + GTM[i, ii, iv]*dlog
@@ -613,7 +613,7 @@ def greenfct(zsrc, zrec, lsrc, lrec, depth, etaH, etaV, zetaH, zetaV,
             fact = etaH[i, lsrc]/etaV[i, lrec]
             for ii in range(noff):
                 for iv in range(nlambda):
-                    for k in range(nparam):
+                    for k in range(nlayer_res):
                         dlog = (jetaH[i, lsrc, k]/etaH[i, lsrc] -
                                 jetaV[i, lrec, k]/etaV[i, lrec] -
                                 _dGam(jgamTM, i, ii, lsrc, iv, k) /
@@ -630,7 +630,7 @@ def greenfct(zsrc, zrec, lsrc, lrec, depth, etaH, etaV, zetaH, zetaV,
             fact = zetaH[i, lsrc]/zetaV[i, lsrc]
             for ii in range(noff):
                 for iv in range(nlambda):
-                    for k in range(nparam):
+                    for k in range(nlayer_res):
                         dlog = (jzetaH[i, lsrc, k]/zetaH[i, lsrc] -
                                 jzetaV[i, lsrc, k]/zetaV[i, lsrc] -
                                 _dGam(jgamTE, i, ii, lsrc, iv, k) /
@@ -647,7 +647,7 @@ def greenfct(zsrc, zrec, lsrc, lrec, depth, etaH, etaV, zetaH, zetaV,
             fact = etaH[i, lsrc]/etaV[i, lsrc]/etaV[i, lrec]
             for ii in range(noff):
                 for iv in range(nlambda):
-                    for k in range(nparam):
+                    for k in range(nlayer_res):
                         dlog = (jetaH[i, lsrc, k]/etaH[i, lsrc] -
                                 jetaV[i, lsrc, k]/etaV[i, lsrc] -
                                 jetaV[i, lrec, k]/etaV[i, lrec] -
@@ -684,7 +684,7 @@ def reflections(depth, e_zH, Gam, lrec, lsrc, jac_e_zH, jac_Gam):
 
     Parameters
     ----------
-    jac_e_zH : ndarray, shape (nfreq, nlayer, nparam)
+    jac_e_zH : ndarray, shape (nfreq, nlayer, nlayer_res)
         Derivative of ``e_zH`` w.r.t. the parameters.
 
     jac_Gam : ndarray, shape (nfreq, noff, nlayer, nlambda, nblock)
@@ -704,8 +704,8 @@ def reflections(depth, e_zH, Gam, lrec, lsrc, jac_e_zH, jac_Gam):
 
     # Get numbers and max/min layer.
     nfreq, noff, nlayer, nlambda = Gam.shape
-    nparam = jac_e_zH.shape[2]
-    nblock = nparam//nlayer
+    nlayer_res = jac_e_zH.shape[2]
+    nblock = nlayer_res//nlayer
     maxl = max([lrec, lsrc])
     minl = min([lrec, lsrc])
 
@@ -736,9 +736,9 @@ def reflections(depth, e_zH, Gam, lrec, lsrc, jac_e_zH, jac_Gam):
         tRef = np.zeros_like(Gam[:, :, 0, :])
 
         # Pre-allocate their derivatives
-        jRef = np.zeros((nfreq, noff, maxl-minl+1, nlambda, nparam),
+        jRef = np.zeros((nfreq, noff, maxl-minl+1, nlambda, nlayer_res),
                         dtype=Gam.dtype)
-        jtRef = np.zeros((nfreq, noff, nlambda, nparam), dtype=Gam.dtype)
+        jtRef = np.zeros((nfreq, noff, nlambda, nlayer_res), dtype=Gam.dtype)
 
         # Calculate the reflection
         for iz in layer_count:
@@ -880,7 +880,7 @@ def fields(depth, Rp, Rm, Gam, lrec, lsrc, zsrc, ab, TM,
     """
 
     nfreq, noff, nlayer, nlambda = Gam.shape
-    nparam = jac_Rp.shape[4]
+    nlayer_res = jac_Rp.shape[4]
 
     # Variables
     nlsr = abs(lsrc-lrec)+1  # nr of layers btw and incl. src and rec layer
@@ -921,7 +921,7 @@ def fields(depth, Rp, Rm, Gam, lrec, lsrc, zsrc, ab, TM,
 
     # Gamma of source layer
     iGam = Gam[:, :, lsrc, :]
-    jiGam = np.zeros((nfreq, noff, nlambda, nparam), Gam.dtype)
+    jiGam = np.zeros((nfreq, noff, nlambda, nlayer_res), Gam.dtype)
     for b in range(jac_Gam.shape[4]):
         jiGam[:, :, :, b*nlayer+lsrc] = jac_Gam[:, :, lsrc, :, b]
 
@@ -972,7 +972,7 @@ def fields(depth, Rp, Rm, Gam, lrec, lsrc, zsrc, ab, TM,
 
                             # eq. (2.44)–(2.45) with R_s = 0 on the far side,
                             # equations_public.pdf
-                            for k in range(nparam):
+                            for k in range(nlayer_res):
                                 jP[i, ii, iv, k] = (
                                         jRmp[i, ii, 0, iv, k] -
                                         tRmp*dm*jiGam[i, ii, iv, k])*e1
@@ -992,7 +992,7 @@ def fields(depth, Rp, Rm, Gam, lrec, lsrc, zsrc, ab, TM,
                             P[i, ii, iv] = (p1 + p2) * tRmp/p3
 
                             # eq. (2.47)–(2.74), equations_public.pdf
-                            for k in range(nparam):
+                            for k in range(nlayer_res):
                                 jG = jiGam[i, ii, iv, k]
                                 jRpm_k = jRpm[i, ii, 0, iv, k]
                                 jRmp_k = jRmp[i, ii, 0, iv, k]
@@ -1021,7 +1021,7 @@ def fields(depth, Rp, Rm, Gam, lrec, lsrc, zsrc, ab, TM,
                             e1 = np.exp(-tiGam*dp)
                             P[i, ii, iv] = (1 + tiRpm)*mupm*e1
 
-                            for k in range(nparam):
+                            for k in range(nlayer_res):
                                 jP[i, ii, iv, k] = mupm*(
                                         jRpm[i, ii, rsrcl, iv, k] -
                                         (1 + tiRpm)*dp*jiGam[i, ii, iv, k]
@@ -1041,7 +1041,7 @@ def fields(depth, Rp, Rm, Gam, lrec, lsrc, zsrc, ab, TM,
                             p3 = (1 + tRpm)/den
                             P[i, ii, iv] = (p1 + p2) * p3
 
-                            for k in range(nparam):
+                            for k in range(nlayer_res):
                                 jG = jiGam[i, ii, iv, k]
                                 jRpm_k = jRpm[i, ii, rsrcl, iv, k]
                                 jRmp_k = jRmp[i, ii, rsrcl, iv, k]
@@ -1066,7 +1066,7 @@ def fields(depth, Rp, Rm, Gam, lrec, lsrc, zsrc, ab, TM,
                                 fact = tiRpm*e1
 
                                 # Derivative before P is updated.
-                                for k in range(nparam):
+                                for k in range(nlayer_res):
                                     jfact = (
                                         jRpm[i, ii, rsrcl-1*pup, iv, k] -
                                         2*ddepth*tiRpm*_dGam(
@@ -1092,7 +1092,7 @@ def fields(depth, Rp, Rm, Gam, lrec, lsrc, zsrc, ab, TM,
                                 p1 = (1+tiRpm)*e1
 
                                 # Derivative before P is updated.
-                                for k in range(nparam):
+                                for k in range(nlayer_res):
                                     jp1 = (
                                         jRpm[i, ii, iz+pup, iv, k] -
                                         (1+tiRpm)*ddepth*_dGam(
@@ -1116,7 +1116,7 @@ def fields(depth, Rp, Rm, Gam, lrec, lsrc, zsrc, ab, TM,
                                     p1 = 1 + tiRpm*e1
 
                                     # Derivative before P is updated.
-                                    for k in range(nparam):
+                                    for k in range(nlayer_res):
                                         jp1 = (
                                             jRpm[i, ii, iz, iv, k] -
                                             2*ddepth*tiRpm*_dGam(
@@ -1157,7 +1157,7 @@ def _fill_jac_Gam_TM(jac_Gam, Gam, lambd, etaH, etaV, zetaH,
     Each parameter affects only its own layer: parameter k = b*nlayer + l,
     of block b (res, ...), affects only layer l.
     jac_Gam stores therefore only these derivatives, in the compact shape
-    (nfreq, noff, nlayer, nlambda, nblock), with nblock = nparam/nlayer;
+    (nfreq, noff, nlayer, nlambda, nblock), with nblock = nlayer_res/nlayer;
     see :func:`_dGam`.
 
     Resistivity Jacobian: eq. (2.17)–(2.20), equations_public.pdf.
