@@ -9,6 +9,7 @@ with their Jacobian with respect to the layer resistivities.
 - **Source Code:** https://github.com/emsig/empygrad
 - **Bug reports:** https://github.com/emsig/empygrad/issues
 - **Contact:** see https://emsig.xyz
+- **Zenodo:** https://doi.org/10.5281/zenodo.25420299
 
 The functions ``empygrad.bipole`` and ``empygrad.dipole`` take the same
 arguments as their empymod counterparts, plus the keyword ``gradient``. If
