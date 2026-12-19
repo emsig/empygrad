@@ -16,6 +16,7 @@ import pytest
 from numpy.testing import assert_allclose
 
 import empymod
+from empymod.utils import EMArray
 
 from empygrad.model import bipole
 from dipole_fd import assert_jac_fd
@@ -173,15 +174,20 @@ def test_types_and_shape(nrec, freqtime, squeeze):
     assert_allclose(J.ravel(), J_sq.ravel(), rtol=0, atol=0)
 
 
-def test_gradient_false():
-    """gradient=False returns only EM, equal to empymod."""
-    EM = bipole(**ROTATED, verb=0, gradient=False)
-    assert_allclose(EM, empymod.bipole(**ROTATED, verb=0), rtol=0, atol=0)
+def test_gradient_false_delegates(monkeypatch):
+    """gradient=False returns only EM, computed by empymod.bipole."""
+    assert isinstance(bipole(**ROTATED, verb=0, gradient=False), EMArray)
+    calls = []
+    monkeypatch.setattr(empymod, 'bipole',
+                        lambda **kwargs: calls.append(kwargs))
+    bipole(**ROTATED, verb=0, gradient=False)
+    assert len(calls) == 1 and 'gradient' not in calls[0]
 
 
 @pytest.mark.parametrize("gradient", ['res', 1, None])
-def test_gradient_type(gradient):
-    with pytest.raises(TypeError, match="gradient"):
+def test_gradient_must_be_bool(gradient):
+    """gradient must be True or False."""
+    with pytest.raises(TypeError, match="must be True or False"):
         bipole(**ROTATED, verb=0, gradient=gradient)
 
 

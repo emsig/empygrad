@@ -1,6 +1,7 @@
 """
-Kernel of empymod, calculates the wavenumber-domain electromagnetic
-response. Plus analytical full- and half-space solutions.
+Kernel of empygrad: the wavenumber-domain kernel and the analytical
+full-space solution of empymod, extended by the derivatives with respect to
+the layer parameters.
 
 The functions :func:`wavenumber`, :func:`angle_factor`, :func:`fullspace`,
 :func:`greenfct`, :func:`reflections`, and :func:`fields` are based on source
@@ -11,7 +12,6 @@ Hunziker et al. and the Society of Exploration Geophysicists,
 https://software.seg.org/disclaimer.txt.  Please read the NOTICE-file of
 empymod (https://github.com/emsig/empymod/blob/main/NOTICE) for more
 information regarding the involved licenses.
-
 """
 # Copyright 2016 The emsig community.
 #
@@ -29,9 +29,13 @@ information regarding the involved licenses.
 # License for the specific language governing permissions and limitations under
 # the License.
 
-from empymod.kernel import angle_factor
+
+# Mandatory imports
 import numpy as np
 import numba as nb
+
+# Re-exported from empymod
+from empymod.kernel import angle_factor
 
 __all__ = ['wavenumber', 'angle_factor', 'fullspace', 'greenfct',
            'reflections', 'fields']
@@ -76,32 +80,38 @@ def wavenumber(zsrc, zrec, lsrc, lrec, depth, etaH, etaV, zetaH, zetaV,
 
         `PJ0` and `PJ0b` could theoretically be added here into one, and then
         be transformed in one go.  However, `PJ0b` has to be multiplied by
-        :func:`ang_fact` later. This has to be done after the Hankel transform
-        for methods which make use of spline interpolation, in order to work
-        for offsets that are not in line with each other.
+        :func:`angle_factor` later. This has to be done after the Hankel
+        transform for methods which make use of spline interpolation, in order
+        to work for offsets that are not in line with each other.
 
-    This function is called from one of the Hankel functions in
-    :mod:`empymod.transform`.  Consult the modelling routines in
-    :mod:`empymod.model` for a description of the input and output parameters.
+    This function is called from :func:`empygrad.model._hankel_dlf_jac`.
 
     If you are solely interested in the wavenumber-domain solution you can call
     this function directly. However, you have to make sure all input arguments
     are correct, as no checks are carried out here.
 
-    Primal documentation is inherited from empymod 2.6.
+    Mirrors :func:`empymod.kernel.wavenumber` (see there for the other
+    parameters and returns), extended by the Jacobian.
+    Resistivity Jacobian: eq. (2.40), equations_public.pdf (the collection
+    is linear in PTM, PTE).
 
-    Jacobian extension (res)
-    ------------------------
-    jac_etaH, jac_etaV : ndarray, shape (nfreq, nlayer, nlayer_res)
+
+    Parameters
+    ----------
+    jac_etaH, jac_etaV : ndarray, shape (nfreq, nlayer, nparam)
         Derivatives of ``etaH``, ``etaV`` w.r.t. the parameters, as returned
-        by :func:`empygrad.model._stacked_eta_seeds`. Required; for the
-        primal only use :func:`empymod.kernel.wavenumber`.
+        by :func:`empygrad.model._stacked_eta_seeds`. Required; without
+        Jacobian use :func:`empymod.kernel.wavenumber`.
 
-    Additionally returns jPJ0, jPJ1, jPJ0b, the derivatives of PJ0, PJ1,
-    PJ0b, with the parameter axis appended as last dimension.
 
-    Resistivity Jacobian: eq. (2.40), equations_public.pdf (the
-    collection is linear in PTM, PTE).
+    Returns
+    -------
+    PJ0, PJ1, PJ0b : ndarray
+        As in :func:`empymod.kernel.wavenumber`.
+
+    jPJ0, jPJ1, jPJ0b : ndarray
+        Derivatives of PJ0, PJ1, PJ0b, with the parameter axis appended as
+        last dimension.
     """
 
     nfreq, _ = etaH.shape
@@ -112,7 +122,7 @@ def wavenumber(zsrc, zrec, lsrc, lrec, depth, etaH, etaV, zetaH, zetaV,
     PTM, PTE, jPTM, jPTE = greenfct(
             zsrc, zrec, lsrc, lrec, depth, etaH, etaV, zetaH, zetaV, lambd,
             ab, xdirect, msrc, mrec, jac_etaH, jac_etaV)
-    nlayer_res = jPTM.shape[3]
+    nparam = jPTM.shape[3]
 
     # ** AB-SPECIFIC COLLECTION OF PJ0, PJ1, AND PJ0b
 
@@ -144,7 +154,7 @@ def wavenumber(zsrc, zrec, lsrc, lrec, depth, etaH, etaV, zetaH, zetaV,
         for ii in range(noff):
             for iv in range(nlambda):
                 Ptot[i, ii, iv] = (PTM[i, ii, iv] + PTE[i, ii, iv])/fourpi
-                for k in range(nlayer_res):
+                for k in range(nparam):
                     jPtot[i, ii, iv, k] = (
                             jPTM[i, ii, iv, k] + jPTE[i, ii, iv, k])/fourpi
 
@@ -164,7 +174,7 @@ def wavenumber(zsrc, zrec, lsrc, lrec, depth, etaH, etaV, zetaH, zetaV,
                 for iv in range(nlambda):
                     PJ0b[i, ii, iv] = sign/2*Ptot[i, ii, iv]*lambd[ii, iv]
                     PJ1[i, ii, iv] = -sign*Ptot[i, ii, iv]
-                    for k in range(nlayer_res):
+                    for k in range(nparam):
                         jPJ0b[i, ii, iv, k] = sign/2*jPtot[
                                 i, ii, iv, k]*lambd[ii, iv]
                         jPJ1[i, ii, iv, k] = -sign*jPtot[i, ii, iv, k]
@@ -178,7 +188,7 @@ def wavenumber(zsrc, zrec, lsrc, lrec, depth, etaH, etaV, zetaH, zetaV,
                     for iv in range(nlambda):
                         PJ0[i, ii, iv] = PTM[i, ii, iv] - PTE[i, ii, iv]
                         PJ0[i, ii, iv] *= lambd[ii, iv]/eightpi
-                        for k in range(nlayer_res):
+                        for k in range(nparam):
                             jPJ0[i, ii, iv, k] = (
                                     jPTM[i, ii, iv, k] - jPTE[i, ii, iv, k]
                                     )*lambd[ii, iv]/eightpi
@@ -191,7 +201,7 @@ def wavenumber(zsrc, zrec, lsrc, lrec, depth, etaH, etaV, zetaH, zetaV,
                 for iv in range(nlambda):
                     dlambd = lambd[ii, iv]*lambd[ii, iv]
                     PJ1[i, ii, iv] = sign*Ptot[i, ii, iv]*dlambd
-                    for k in range(nlayer_res):
+                    for k in range(nparam):
                         jPJ1[i, ii, iv, k] = sign*jPtot[i, ii, iv, k]*dlambd
 
     elif ab in [33, ]:                            # Eq 116
@@ -200,7 +210,7 @@ def wavenumber(zsrc, zrec, lsrc, lrec, depth, etaH, etaV, zetaH, zetaV,
                 for iv in range(nlambda):
                     tlambd = lambd[ii, iv]*lambd[ii, iv]*lambd[ii, iv]
                     PJ0[i, ii, iv] = sign*Ptot[i, ii, iv]*tlambd
-                    for k in range(nlayer_res):
+                    for k in range(nparam):
                         jPJ0[i, ii, iv, k] = sign*jPtot[i, ii, iv, k]*tlambd
 
     # Return PJ0, PJ1, PJ0b
@@ -230,23 +240,30 @@ def greenfct(zsrc, zrec, lsrc, lrec, depth, etaH, etaV, zetaH, zetaV,
 
     This function is called from the function :func:`wavenumber`.
 
-    Primal documentation is inherited from empymod 2.6.
+    Mirrors :func:`empymod.kernel.greenfct` (see there for the other
+    parameters and returns), extended by the Jacobian.
+    Resistivity Jacobian: eq. (2.41), (2.75), (2.84), equations_public.pdf.
 
-    Jacobian extension (res)
-    ------------------------
-    jac_etaH, jac_etaV : ndarray, shape (nfreq, nlayer, nlayer_res)
+
+    Parameters
+    ----------
+    jac_etaH, jac_etaV : ndarray, shape (nfreq, nlayer, nparam)
         Derivatives of ``etaH``, ``etaV`` w.r.t. the parameters, as returned
         by :func:`empygrad.model._stacked_eta_seeds`.
 
-    Additionally returns jGTM, jGTE, the derivatives of GTM, GTE, with the
-    parameter axis appended as last dimension.
 
-    Resistivity Jacobian: eq. (2.41), (2.75), (2.84),
-    equations_public.pdf.
+    Returns
+    -------
+    GTM, GTE : ndarray
+        As in :func:`empymod.kernel.greenfct`.
+
+    jGTM, jGTE : ndarray
+        Derivatives of GTM, GTE, with the parameter axis appended as last
+        dimension.
     """
     nfreq, nlayer = etaH.shape
     noff, nlambda = lambd.shape
-    nlayer_res = jac_etaH.shape[2]
+    nparam = jac_etaH.shape[2]
 
     # Pre-swap values and seeds, used for the derivative of Gam.
     oetaH, oetaV, ozetaH = etaH, etaV, zetaH
@@ -302,7 +319,7 @@ def greenfct(zsrc, zrec, lsrc, lrec, depth, etaH, etaV, zetaH, zetaV,
         # Derivative of Gam, eq. (2.17)–(2.21), equations_public.pdf; TE-MM
         # is identical in form to TM with the pre-swap values, TM-MM to TE.
         # Requires that parameter k only affects layer k % nlayer (diagonal).
-        jGam = np.zeros((nfreq, noff, nlayer, nlambda, nlayer_res//nlayer),
+        jGam = np.zeros((nfreq, noff, nlayer, nlambda, nparam//nlayer),
                         etaH.dtype)
         if TM != (msrc and mrec):
             _fill_jac_Gam_TM(jGam, Gam, lambd, oetaH, oetaV, ozetaH,
@@ -312,7 +329,7 @@ def greenfct(zsrc, zrec, lsrc, lrec, depth, etaH, etaV, zetaH, zetaV,
 
         # Gamma in receiver layer
         lrecGam = Gam[:, :, lrec, :]
-        jlrecGam = np.zeros((nfreq, noff, nlambda, nlayer_res), etaH.dtype)
+        jlrecGam = np.zeros((nfreq, noff, nlambda, nparam), etaH.dtype)
         for b in range(jGam.shape[4]):
             jlrecGam[:, :, :, b*nlayer+lrec] = jGam[:, :, lrec, :, b]
 
@@ -336,7 +353,7 @@ def greenfct(zsrc, zrec, lsrc, lrec, depth, etaH, etaV, zetaH, zetaV,
                             Wu[i, ii, iv] = np.exp(-lrecGam[i, ii, iv]*ddepth)
 
                             # eq. (2.49), equations_public.pdf
-                            for k in range(nlayer_res):
+                            for k in range(nparam):
                                 jWu[i, ii, iv, k] = -ddepth*jlrecGam[
                                         i, ii, iv, k]*Wu[i, ii, iv]
 
@@ -348,7 +365,7 @@ def greenfct(zsrc, zrec, lsrc, lrec, depth, etaH, etaV, zetaH, zetaV,
                             Wd[i, ii, iv] = np.exp(-lrecGam[i, ii, iv]*ddepth)
 
                             # eq. (2.50), equations_public.pdf
-                            for k in range(nlayer_res):
+                            for k in range(nparam):
                                 jWd[i, ii, iv, k] = -ddepth*jlrecGam[
                                         i, ii, iv, k]*Wd[i, ii, iv]
 
@@ -371,7 +388,7 @@ def greenfct(zsrc, zrec, lsrc, lrec, depth, etaH, etaV, zetaH, zetaV,
                             green[i, ii, iv] -= Pd[i, ii, iv]*Wd[i, ii, iv]
 
                             # eq. (2.47)–(2.48), equations_public.pdf
-                            for k in range(nlayer_res):
+                            for k in range(nparam):
                                 jgreen[i, ii, iv, k] = (
                                     jPu[i, ii, iv, k]*Wu[i, ii, iv] +
                                     Pu[i, ii, iv]*jWu[i, ii, iv, k] -
@@ -386,7 +403,7 @@ def greenfct(zsrc, zrec, lsrc, lrec, depth, etaH, etaV, zetaH, zetaV,
                             green[i, ii, iv] += Pd[i, ii, iv]*Wd[i, ii, iv]
 
                             # eq. (2.47)–(2.48), equations_public.pdf
-                            for k in range(nlayer_res):
+                            for k in range(nparam):
                                 jgreen[i, ii, iv, k] = (
                                     jPu[i, ii, iv, k]*Wu[i, ii, iv] +
                                     Pu[i, ii, iv]*jWu[i, ii, iv, k] +
@@ -418,7 +435,7 @@ def greenfct(zsrc, zrec, lsrc, lrec, depth, etaH, etaV, zetaH, zetaV,
                             green[i, ii, iv] += directf
 
                             # Derivative of the direct field
-                            for k in range(nlayer_res):
+                            for k in range(nparam):
                                 jgreen[i, ii, iv, k] -= ddepth*jlrecGam[
                                         i, ii, iv, k]*directf
 
@@ -439,7 +456,7 @@ def greenfct(zsrc, zrec, lsrc, lrec, depth, etaH, etaV, zetaH, zetaV,
 
                         # exp(-Gam*inf) = 0 has a zero derivative
                         if np.isfinite(ddepth):
-                            for k in range(nlayer_res):
+                            for k in range(nparam):
                                 jfexp[i, ii, iv, k] = -ddepth*jlrecGam[
                                         i, ii, iv, k]*fexp[i, ii, iv]
 
@@ -461,7 +478,7 @@ def greenfct(zsrc, zrec, lsrc, lrec, depth, etaH, etaV, zetaH, zetaV,
                                     Wu[i, ii, iv] + pmw*Rm[i, ii, 0, iv] *
                                     fexp[i, ii, iv]*Wd[i, ii, iv])
 
-                            for k in range(nlayer_res):
+                            for k in range(nparam):
                                 jgreen[i, ii, iv, k] = jPu[i, ii, iv, k]*(
                                     Wu[i, ii, iv] + pmw*Rm[i, ii, 0, iv] *
                                     fexp[i, ii, iv]*Wd[i, ii, iv]
@@ -485,7 +502,7 @@ def greenfct(zsrc, zrec, lsrc, lrec, depth, etaH, etaV, zetaH, zetaV,
                                     fexp[i, ii, iv]*Wu[i, ii, iv])
 
                             iR = abs(lsrc-lrec)
-                            for k in range(nlayer_res):
+                            for k in range(nparam):
                                 jgreen[i, ii, iv, k] = jPd[i, ii, iv, k]*(
                                     pmw*Wd[i, ii, iv] +
                                     Rp[i, ii, iR, iv] *
@@ -519,7 +536,7 @@ def greenfct(zsrc, zrec, lsrc, lrec, depth, etaH, etaV, zetaH, zetaV,
         for i in range(nfreq):
             for ii in range(noff):
                 for iv in range(nlambda):
-                    for k in range(nlayer_res):
+                    for k in range(nparam):
                         dlog = (_dGam(jgamTM, i, ii, lrec, iv, k) /
                                 gamTM[i, ii, lrec, iv] -
                                 jetaH[i, lrec, k]/etaH[i, lrec])
@@ -540,7 +557,7 @@ def greenfct(zsrc, zrec, lsrc, lrec, depth, etaH, etaV, zetaH, zetaV,
             fact = etaH[i, lsrc]/etaH[i, lrec]
             for ii in range(noff):
                 for iv in range(nlambda):
-                    for k in range(nlayer_res):
+                    for k in range(nparam):
                         dlog = (jetaH[i, lsrc, k]/etaH[i, lsrc] -
                                 jetaH[i, lrec, k]/etaH[i, lrec] +
                                 _dGam(jgamTM, i, ii, lrec, iv, k) /
@@ -561,7 +578,7 @@ def greenfct(zsrc, zrec, lsrc, lrec, depth, etaH, etaV, zetaH, zetaV,
             fact = etaH[i, lsrc]/etaH[i, lrec]/etaV[i, lsrc]
             for ii in range(noff):
                 for iv in range(nlambda):
-                    for k in range(nlayer_res):
+                    for k in range(nparam):
                         dlog = (jetaH[i, lsrc, k]/etaH[i, lsrc] -
                                 jetaH[i, lrec, k]/etaH[i, lrec] -
                                 jetaV[i, lsrc, k]/etaV[i, lsrc] +
@@ -582,7 +599,7 @@ def greenfct(zsrc, zrec, lsrc, lrec, depth, etaH, etaV, zetaH, zetaV,
         for i in range(nfreq):
             for ii in range(noff):
                 for iv in range(nlambda):
-                    for k in range(nlayer_res):
+                    for k in range(nparam):
                         dlog = -jetaV[i, lrec, k]/etaV[i, lrec]
                         jGTM[i, ii, iv, k] = (
                                 jGTM[i, ii, iv, k] + GTM[i, ii, iv]*dlog
@@ -596,7 +613,7 @@ def greenfct(zsrc, zrec, lsrc, lrec, depth, etaH, etaV, zetaH, zetaV,
             fact = etaH[i, lsrc]/etaV[i, lrec]
             for ii in range(noff):
                 for iv in range(nlambda):
-                    for k in range(nlayer_res):
+                    for k in range(nparam):
                         dlog = (jetaH[i, lsrc, k]/etaH[i, lsrc] -
                                 jetaV[i, lrec, k]/etaV[i, lrec] -
                                 _dGam(jgamTM, i, ii, lsrc, iv, k) /
@@ -613,7 +630,7 @@ def greenfct(zsrc, zrec, lsrc, lrec, depth, etaH, etaV, zetaH, zetaV,
             fact = zetaH[i, lsrc]/zetaV[i, lsrc]
             for ii in range(noff):
                 for iv in range(nlambda):
-                    for k in range(nlayer_res):
+                    for k in range(nparam):
                         dlog = (jzetaH[i, lsrc, k]/zetaH[i, lsrc] -
                                 jzetaV[i, lsrc, k]/zetaV[i, lsrc] -
                                 _dGam(jgamTE, i, ii, lsrc, iv, k) /
@@ -630,7 +647,7 @@ def greenfct(zsrc, zrec, lsrc, lrec, depth, etaH, etaV, zetaH, zetaV,
             fact = etaH[i, lsrc]/etaV[i, lsrc]/etaV[i, lrec]
             for ii in range(noff):
                 for iv in range(nlambda):
-                    for k in range(nlayer_res):
+                    for k in range(nparam):
                         dlog = (jetaH[i, lsrc, k]/etaH[i, lsrc] -
                                 jetaV[i, lsrc, k]/etaV[i, lsrc] -
                                 jetaV[i, lrec, k]/etaV[i, lrec] -
@@ -660,27 +677,35 @@ def reflections(depth, e_zH, Gam, lrec, lsrc, jac_e_zH, jac_Gam):
 
     This function is called from the function :func:`greenfct`.
 
-    Primal documentation is inherited from empymod 2.6.
+    Mirrors :func:`empymod.kernel.reflections` (see there for the other
+    parameters and returns), extended by the Jacobian.
+    Resistivity Jacobian: eq. (2.11)–(2.33), equations_public.pdf.
 
-    Jacobian extension (res)
-    ------------------------
-    jac_e_zH : ndarray, shape (nfreq, nlayer, nlayer_res)
+
+    Parameters
+    ----------
+    jac_e_zH : ndarray, shape (nfreq, nlayer, nparam)
         Derivative of ``e_zH`` w.r.t. the parameters.
+
     jac_Gam : ndarray, shape (nfreq, noff, nlayer, nlambda, nblock)
         Derivative of ``Gam`` w.r.t. the parameters, in the compact storage
         of :func:`_fill_jac_Gam_TM`.
 
-    Additionally returns jRp, jRm, the derivatives of Rp, Rm, with the
-    parameter axis appended as last dimension.
 
-    Resistivity Jacobian: eq. (2.11)–(2.33),
-    equations_public.pdf.
+    Returns
+    -------
+    Rp, Rm : ndarray
+        As in :func:`empymod.kernel.reflections`.
+
+    jRp, jRm : ndarray
+        Derivatives of Rp, Rm, with the parameter axis appended as last
+        dimension.
     """
 
     # Get numbers and max/min layer.
     nfreq, noff, nlayer, nlambda = Gam.shape
-    nlayer_res = jac_e_zH.shape[2]
-    nblock = nlayer_res//nlayer
+    nparam = jac_e_zH.shape[2]
+    nblock = nparam//nlayer
     maxl = max([lrec, lsrc])
     minl = min([lrec, lsrc])
 
@@ -711,9 +736,9 @@ def reflections(depth, e_zH, Gam, lrec, lsrc, jac_e_zH, jac_Gam):
         tRef = np.zeros_like(Gam[:, :, 0, :])
 
         # Pre-allocate their derivatives
-        jRef = np.zeros((nfreq, noff, maxl-minl+1, nlambda, nlayer_res),
+        jRef = np.zeros((nfreq, noff, maxl-minl+1, nlambda, nparam),
                         dtype=Gam.dtype)
-        jtRef = np.zeros((nfreq, noff, nlambda, nlayer_res), dtype=Gam.dtype)
+        jtRef = np.zeros((nfreq, noff, nlambda, nparam), dtype=Gam.dtype)
 
         # Calculate the reflection
         for iz in layer_count:
@@ -826,27 +851,36 @@ def fields(depth, Rp, Rm, Gam, lrec, lsrc, zsrc, ab, TM,
 
     This function is called from the function :func:`greenfct`.
 
-    Primal documentation is inherited from empymod 2.6.
+    Mirrors :func:`empymod.kernel.fields` (see there for the other
+    parameters and returns), extended by the Jacobian.
+    Resistivity Jacobian: eq. (2.44)–(2.74), equations_public.pdf, for the
+    receiver in the source layer. The receiver-outside-source-layer
+    derivatives (eqs 95/96, 103/104 in [HuTS15]_) are not in the PDF.
 
-    Jacobian extension (res)
-    ------------------------
+
+    Parameters
+    ----------
     jac_Rp, jac_Rm : ndarray
         Derivatives of ``Rp``, ``Rm`` w.r.t. the parameters, as returned by
         :func:`reflections`.
+
     jac_Gam : ndarray, shape (nfreq, noff, nlayer, nlambda, nblock)
         Derivative of ``Gam`` w.r.t. the parameters, in the compact storage
         of :func:`_fill_jac_Gam_TM`.
 
-    Additionally returns jPu, jPd, the derivatives of Pu, Pd, with the
-    parameter axis appended as last dimension.
 
-    Resistivity Jacobian: eq. (2.44)–(2.74), equations_public.pdf, for the
-    receiver in the source layer. The receiver-outside-source-layer
-    derivatives (eqs 95/96, 103/104 in [HuTS15]_) are not in the PDF.
+    Returns
+    -------
+    Pu, Pd : ndarray
+        As in :func:`empymod.kernel.fields`.
+
+    jPu, jPd : ndarray
+        Derivatives of Pu, Pd, with the parameter axis appended as last
+        dimension.
     """
 
     nfreq, noff, nlayer, nlambda = Gam.shape
-    nlayer_res = jac_Rp.shape[4]
+    nparam = jac_Rp.shape[4]
 
     # Variables
     nlsr = abs(lsrc-lrec)+1  # nr of layers btw and incl. src and rec layer
@@ -887,7 +921,7 @@ def fields(depth, Rp, Rm, Gam, lrec, lsrc, zsrc, ab, TM,
 
     # Gamma of source layer
     iGam = Gam[:, :, lsrc, :]
-    jiGam = np.zeros((nfreq, noff, nlambda, nlayer_res), Gam.dtype)
+    jiGam = np.zeros((nfreq, noff, nlambda, nparam), Gam.dtype)
     for b in range(jac_Gam.shape[4]):
         jiGam[:, :, :, b*nlayer+lsrc] = jac_Gam[:, :, lsrc, :, b]
 
@@ -938,7 +972,7 @@ def fields(depth, Rp, Rm, Gam, lrec, lsrc, zsrc, ab, TM,
 
                             # eq. (2.44)–(2.45) with R_s = 0 on the far side,
                             # equations_public.pdf
-                            for k in range(nlayer_res):
+                            for k in range(nparam):
                                 jP[i, ii, iv, k] = (
                                         jRmp[i, ii, 0, iv, k] -
                                         tRmp*dm*jiGam[i, ii, iv, k])*e1
@@ -958,7 +992,7 @@ def fields(depth, Rp, Rm, Gam, lrec, lsrc, zsrc, ab, TM,
                             P[i, ii, iv] = (p1 + p2) * tRmp/p3
 
                             # eq. (2.47)–(2.74), equations_public.pdf
-                            for k in range(nlayer_res):
+                            for k in range(nparam):
                                 jG = jiGam[i, ii, iv, k]
                                 jRpm_k = jRpm[i, ii, 0, iv, k]
                                 jRmp_k = jRmp[i, ii, 0, iv, k]
@@ -987,7 +1021,7 @@ def fields(depth, Rp, Rm, Gam, lrec, lsrc, zsrc, ab, TM,
                             e1 = np.exp(-tiGam*dp)
                             P[i, ii, iv] = (1 + tiRpm)*mupm*e1
 
-                            for k in range(nlayer_res):
+                            for k in range(nparam):
                                 jP[i, ii, iv, k] = mupm*(
                                         jRpm[i, ii, rsrcl, iv, k] -
                                         (1 + tiRpm)*dp*jiGam[i, ii, iv, k]
@@ -1007,7 +1041,7 @@ def fields(depth, Rp, Rm, Gam, lrec, lsrc, zsrc, ab, TM,
                             p3 = (1 + tRpm)/den
                             P[i, ii, iv] = (p1 + p2) * p3
 
-                            for k in range(nlayer_res):
+                            for k in range(nparam):
                                 jG = jiGam[i, ii, iv, k]
                                 jRpm_k = jRpm[i, ii, rsrcl, iv, k]
                                 jRmp_k = jRmp[i, ii, rsrcl, iv, k]
@@ -1032,7 +1066,7 @@ def fields(depth, Rp, Rm, Gam, lrec, lsrc, zsrc, ab, TM,
                                 fact = tiRpm*e1
 
                                 # Derivative before P is updated.
-                                for k in range(nlayer_res):
+                                for k in range(nparam):
                                     jfact = (
                                         jRpm[i, ii, rsrcl-1*pup, iv, k] -
                                         2*ddepth*tiRpm*_dGam(
@@ -1058,7 +1092,7 @@ def fields(depth, Rp, Rm, Gam, lrec, lsrc, zsrc, ab, TM,
                                 p1 = (1+tiRpm)*e1
 
                                 # Derivative before P is updated.
-                                for k in range(nlayer_res):
+                                for k in range(nparam):
                                     jp1 = (
                                         jRpm[i, ii, iz+pup, iv, k] -
                                         (1+tiRpm)*ddepth*_dGam(
@@ -1082,7 +1116,7 @@ def fields(depth, Rp, Rm, Gam, lrec, lsrc, zsrc, ab, TM,
                                     p1 = 1 + tiRpm*e1
 
                                     # Derivative before P is updated.
-                                    for k in range(nlayer_res):
+                                    for k in range(nparam):
                                         jp1 = (
                                             jRpm[i, ii, iz, iv, k] -
                                             2*ddepth*tiRpm*_dGam(
@@ -1123,7 +1157,7 @@ def _fill_jac_Gam_TM(jac_Gam, Gam, lambd, etaH, etaV, zetaH,
     Each parameter affects only its own layer: parameter k = b*nlayer + l,
     of block b (res, ...), affects only layer l.
     jac_Gam stores therefore only these derivatives, in the compact shape
-    (nfreq, noff, nlayer, nlambda, nblock), with nblock = nlayer_res/nlayer;
+    (nfreq, noff, nlayer, nlambda, nblock), with nblock = nparam/nlayer;
     see :func:`_dGam`.
 
     Resistivity Jacobian: eq. (2.17)–(2.20), equations_public.pdf.
@@ -1204,20 +1238,31 @@ def fullspace(off, angle, zsrc, zrec, etaH, etaV, zetaH, zetaV, ab, msrc,
     `Gin42.F90`, `Gin43.F90`, `Gin51.F90`, `Gin52.F90`, `Gin53.F90`,
     `Gin61.F90`, and `Gin62.F90`.
 
-    This function is called from one of the modelling routines in
-    :mod:`empymod.model`. Consult these modelling routines for a description of
-    the input and output parameters.
+    This function is called from :func:`empygrad.model._fem_jac_columns`.
 
-    Jacobian extension (res)
-    ------------------------
-    ``jac_etaH`` and ``jac_etaV``, shape (nfreq, nparam), are
-    d(etaH, etaV)/d(param) of the receiver layer. The function returns
-    ``gin, jgin``, where ``jgin``, shape (nfreq, noff, nparam), is the
-    derivative of the direct field in eq. (2.35), equations_public.pdf. The
-    PDF does not give this derivative explicitly; it follows from the
-    product and quotient rule applied to equations 45--51 in [HuTS15]_.
-    Internally, the parameter axis is the first axis of the derivatives, so
-    that they broadcast with the primal arrays.
+    Mirrors :func:`empymod.kernel.fullspace` (see there for the other
+    parameters and returns), extended by the Jacobian.
+    The derivative of the direct field in eq. (2.35), equations_public.pdf,
+    is not given explicitly in the PDF; it follows from the product and
+    quotient rule applied to equations 45--51 in [HuTS15]_. Internally, the
+    parameter axis is the first axis of the derivatives, so that they
+    broadcast with the primal arrays.
+
+
+    Parameters
+    ----------
+    jac_etaH, jac_etaV : ndarray, shape (nfreq, nparam)
+        Derivatives of ``etaH``, ``etaV`` of the receiver layer w.r.t. the
+        parameters.
+
+
+    Returns
+    -------
+    gin : ndarray
+        As in :func:`empymod.kernel.fullspace`.
+
+    jgin : ndarray, shape (nfreq, noff, nparam)
+        Derivative of gin.
 
     """
     xco = np.cos(angle)*off

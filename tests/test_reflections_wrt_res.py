@@ -11,19 +11,11 @@ import pytest
 from numpy.testing import assert_allclose
 
 from empymod import kernel as empymod_kernel
-from empymod.utils import check_frequency
 
 from empygrad.kernel import reflections, _fill_jac_Gam_TM, _fill_jac_Gam_TE
 from empygrad.model import _stacked_eta_seeds
+from kernel_setup import ANISO, DEPTH, EPERM, FREQ, LAMBD, RES, eta_zeta
 
-
-RES = np.array([2e14, 0.3, 1., 50., 10.])
-ANISO = np.array([1., 1.5, 2., 3., 1.2])
-DEPTH = np.array([-np.inf, 0., 200., 500., 1000.])
-FREQ = np.array([0.1, 10.0])
-EPERM = np.array([1., 1., 5., 10., 2.])
-LAMBD = np.array([[1e-4, 1e-3, 1e-2, 1e-1, 1.],
-                  [2e-4, 3e-3, 5e-2, 7e-1, 3.]])
 
 # (lsrc, lrec): rec below/above src, rec in first layer above src
 # (shiftplus), rec in last layer below src (shiftminus), and same layer.
@@ -33,17 +25,9 @@ LAYERS = [(0, 2), (3, 1), (2, 0), (1, 4), (2, 2), (0, 0), (4, 4)]
 MODES = [(True, False), (False, False), (True, True), (False, True)]
 
 
-def _eta_zeta(res):
-    """Return etaH, etaV, zetaH, zetaV as computed by empymod."""
-    nlay = len(res)
-    _, etaH, etaV, zetaH, zetaV = check_frequency(
-        FREQ, res, ANISO, EPERM, EPERM, np.ones(nlay), np.ones(nlay), 0)
-    return etaH, etaV, zetaH, zetaV
-
-
 def _primal(res, TM, mm):
     """Return e_zH, Gam as computed in `empymod.kernel.greenfct`."""
-    etaH, etaV, zetaH, zetaV = _eta_zeta(res)
+    etaH, etaV, zetaH, zetaV = eta_zeta(res, FREQ, ANISO, EPERM)
     if mm:  # MM => EE: switch eta and zeta.
         etaH, zetaH = -zetaH, -etaH
         etaV, zetaV = -zetaV, -etaV
@@ -59,7 +43,7 @@ def _primal(res, TM, mm):
 
 def _seeds(TM, mm):
     """Return jac_e_zH, jac_Gam w.r.t. res (pre-swap seeds, as the kernel)."""
-    etaH, etaV, zetaH, zetaV = _eta_zeta(RES)
+    etaH, etaV, zetaH, zetaV = eta_zeta(RES, FREQ, ANISO, EPERM)
     jac_etaH, jac_etaV, _ = _stacked_eta_seeds(
         ['res'], etaH, RES, ANISO, FREQ)
     jac_zero = np.zeros_like(jac_etaH)
