@@ -84,7 +84,7 @@ def wavenumber(zsrc, zrec, lsrc, lrec, depth, etaH, etaV, zetaH, zetaV,
         transform for methods which make use of spline interpolation, in order
         to work for offsets that are not in line with each other.
 
-    This function is called from :func:`empygrad.model._hankel_dlf_jac`.
+    This function is called from :func:`empygrad.jacobian._hankel_dlf_jac`.
 
     If you are solely interested in the wavenumber-domain solution you can call
     this function directly. However, you have to make sure all input arguments
@@ -100,7 +100,7 @@ def wavenumber(zsrc, zrec, lsrc, lrec, depth, etaH, etaV, zetaH, zetaV,
     ----------
     jac_etaH, jac_etaV : ndarray, shape (nfreq, nlayer, nlayer_res)
         Derivatives of ``etaH``, ``etaV`` w.r.t. the parameters, as returned
-        by :func:`empygrad.model._stacked_eta_seeds`. Required; without
+        by :func:`empygrad.jacobian._stacked_eta_seeds`. Required; without
         Jacobian use :func:`empymod.kernel.wavenumber`.
 
 
@@ -249,7 +249,7 @@ def greenfct(zsrc, zrec, lsrc, lrec, depth, etaH, etaV, zetaH, zetaV,
     ----------
     jac_etaH, jac_etaV : ndarray, shape (nfreq, nlayer, nlayer_res)
         Derivatives of ``etaH``, ``etaV`` w.r.t. the parameters, as returned
-        by :func:`empygrad.model._stacked_eta_seeds`.
+        by :func:`empygrad.jacobian._stacked_eta_seeds`.
 
 
     Returns
@@ -1238,7 +1238,7 @@ def fullspace(off, angle, zsrc, zrec, etaH, etaV, zetaH, zetaV, ab, msrc,
     `Gin42.F90`, `Gin43.F90`, `Gin51.F90`, `Gin52.F90`, `Gin53.F90`,
     `Gin61.F90`, and `Gin62.F90`.
 
-    This function is called from :func:`empygrad.model._fem_jac_columns`.
+    This function is called from :func:`empygrad.jacobian._fem_dlf_jac`.
 
     Mirrors :func:`empymod.kernel.fullspace` (see there for the other
     parameters and returns), extended by the Jacobian.

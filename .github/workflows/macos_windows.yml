@@ -25,6 +25,10 @@ concurrency:
   group: ${{ github.workflow }}-${{ github.ref }}
   cancel-in-progress: true
 
+# Read-only token by default; jobs that need more set their own.
+permissions:
+  contents: read
+
 jobs:
   test:
 
@@ -41,7 +45,7 @@ jobs:
 
       # Checks-out your repository under $GITHUB_WORKSPACE
       - name: Checkout
-        uses: actions/checkout@v7.0.1
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1  # v7.0.1
         with:
           # Need to fetch more than the last commit so that setuptools-scm can
           # create the correct version string. If the number of commits since
@@ -57,7 +61,7 @@ jobs:
         run: git fetch origin 'refs/tags/*:refs/tags/*'
 
       - name: Setup miniconda
-        uses: conda-incubator/setup-miniconda@v4.1.0
+        uses: conda-incubator/setup-miniconda@be893c923ea9cf1cf7cd510fbdde27c7e18cbdcb  # v4.1.0
         with:
           auto-update-conda: true
           python-version: ${{ matrix.python }}
@@ -70,7 +74,7 @@ jobs:
           conda config --show-sources
           conda config --show
           conda info -a
-          conda install numba numpy empymod pytest setuptools-scm
+          conda install numba numpy scipy scooby libdlf pytest setuptools-scm
 
       - name: Conda list
         shell: bash -l {0}
@@ -79,5 +83,10 @@ jobs:
       - name: Test with pytest
         shell: bash -l {0}
         run: |
-          make install
+          # TEMPORARY, until empymod v2.7 is released: empymod from git,
+          # empygrad without deps (requires empymod>=2.7). Then: empymod
+          # back into the conda install (minimal: 'empymod==2.7.0'), and
+          # `make install`.
+          python -m pip install --no-deps git+https://github.com/emsig/empymod
+          python -m pip install --no-deps -e .
           pytest

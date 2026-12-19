@@ -15,7 +15,7 @@ from numpy.testing import assert_allclose
 from empymod import kernel as empymod_kernel
 
 from empygrad.kernel import greenfct
-from empygrad.model import _stacked_eta_seeds
+from empygrad.jacobian import _stacked_eta_seeds
 from kernel_setup import (
     ABS, ANISO, DEPTH, EPERM, FREQ, GEOM, ILL, LAMBD, RES, eta_zeta, is_ill)
 
@@ -88,7 +88,7 @@ def _check_fd(ab, msrc, mrec, geom, ill):
 
 @pytest.mark.parametrize("geom", GEOM)
 @pytest.mark.parametrize("ab, msrc, mrec", ABS)
-def test_jacobian_vs_fd(ab, msrc, mrec, geom):
+def test_jacobian_vs_fd(ab, msrc, mrec, geom, njit):
     """jGTM, jGTE must match central finite differences w.r.t. res."""
     _check_fd(ab, msrc, mrec, geom, is_ill(msrc, mrec, geom))
 

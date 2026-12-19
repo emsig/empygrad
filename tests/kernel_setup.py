@@ -32,6 +32,7 @@ GEOM = [
     (2, 2, 350., 250., True),    # same layer, no direct field
     (1, 3, 100., 700., False),   # rec below src
     (3, 1, 700., 100., False),   # rec above src
+    (1, 4, 100., 1100., False),  # rec below src, in the bottom layer
     (0, 0, -50., -10., False),   # same layer, air
     (0, 2, -50., 300., False),   # src in air, rec below
     (2, 0, 300., -50., False),   # rec in air, src below

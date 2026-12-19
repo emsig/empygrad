@@ -11,7 +11,7 @@ from numpy.testing import assert_allclose
 
 
 from empygrad.kernel import _fill_jac_Gam_TM, _fill_jac_Gam_TE
-from empygrad.model import _stacked_eta_seeds
+from empygrad.jacobian import _stacked_eta_seeds
 from kernel_setup import eta_zeta
 
 
@@ -40,7 +40,7 @@ def _gam(res, TM, mm):
 
 @pytest.mark.parametrize("TM, mm", [
     (True, False), (False, False), (True, True), (False, True)])
-def test_fill_jac_Gam_res_fd(TM, mm):
+def test_fill_jac_Gam_res_fd(TM, mm, njit):
     """jac_Gam must match central finite differences of Gam w.r.t. res."""
     etaH, etaV, zetaH, zetaV = eta_zeta(RES, FREQ, ANISO, EPERM)
     jac_etaH, jac_etaV, _ = _stacked_eta_seeds(

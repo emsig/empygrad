@@ -11,16 +11,17 @@ with their Jacobian with respect to the layer resistivities.
 - **Contact:** see https://emsig.xyz
 - **Zenodo:** https://doi.org/10.5281/zenodo.25420299
 
-The functions ``empygrad.bipole`` and ``empygrad.dipole`` take the same
-arguments as their empymod counterparts, plus the keyword ``gradient``. If
-True, they return ``(EM, J)``, where ``J[..., k]`` is the derivative of
-``EM`` with respect to ``res[k]``, in the frequency and time domains.
-These two functions are the public API; ``empygrad.kernel`` is internal.
+empygrad is an optional dependency of empymod: with ``gradient=True``,
+``empymod.bipole`` and ``empymod.dipole`` return ``(EM, jac)``, where
+``jac[..., k]`` is the derivative of ``EM`` with respect to ``res[k]``, in the
+frequency and time domains. ``aniso`` is held fixed.
 
-This is an early release, and the API will change: the gradients will become
-available through empymod itself, with empygrad as an optional dependency.
-This will also remove most of the code that empygrad now duplicates from
-empymod.
+empymod calls empygrad at the level of its ``fem`` function, through
+``empygrad.fem_jac`` and ``empygrad.eta_seeds``; ``empygrad.kernel`` is
+internal. ``empygrad.bipole`` and ``empygrad.dipole`` are empymod's,
+re-exported.
+
+This is an early release, and the API may still change.
 
 The derivation of the analytical derivatives is in `equations_public.pdf
 <https://github.com/emsig/empygrad/blob/main/docs/equations_public.pdf>`_.
@@ -29,15 +30,16 @@ The derivation of the analytical derivatives is in `equations_public.pdf
 Installation
 ------------
 
-Available through ``conda`` and ``pip``:
+Install it together with empymod (v2.7 or later), through ``conda`` or
+``pip``:
 
 .. code-block:: console
 
-   conda install -c conda-forge empygrad
+   conda install -c conda-forge empymod empygrad
 
 .. code-block:: console
 
-   pip install empygrad
+   pip install empymod[grad]
 
 
 Usage
@@ -45,9 +47,9 @@ Usage
 
 .. code-block:: python
 
-   import empygrad
+   import empymod
 
-   EM, J = empygrad.dipole(
+   EM, jac = empymod.dipole(
        src=[0, 0, 100], rec=[2000, 0, 200], depth=[0, 300, 1000],
        res=[1e20, 0.3, 1, 50], freqtime=1, gradient=True,
    )

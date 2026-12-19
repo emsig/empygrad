@@ -17,7 +17,7 @@ from empymod import kernel as empymod_kernel
 
 from empygrad.kernel import (
     fields, reflections, _fill_jac_Gam_TM, _fill_jac_Gam_TE)
-from empygrad.model import _stacked_eta_seeds
+from empygrad.jacobian import _stacked_eta_seeds
 from kernel_setup import eta_zeta
 
 
@@ -167,7 +167,7 @@ def _check_fd(ab, TM, mm, lsrc, lrec, zsrc, ill):
 @pytest.mark.parametrize("lsrc, lrec, zsrc", LAYERS)
 @pytest.mark.parametrize("TM, mm", MODES)
 @pytest.mark.parametrize("ab", [11, 13])
-def test_jacobian_vs_fd(ab, TM, mm, lsrc, lrec, zsrc):
+def test_jacobian_vs_fd(ab, TM, mm, lsrc, lrec, zsrc, njit):
     """jPu, jPd must match central finite differences w.r.t. res."""
     ill = (lsrc, lrec, zsrc) in ILL_CONDITIONED
     _check_fd(ab, TM, mm, lsrc, lrec, zsrc, ill)

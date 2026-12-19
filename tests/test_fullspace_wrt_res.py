@@ -14,7 +14,7 @@ from numpy.testing import assert_allclose
 from empymod import kernel as empymod_kernel
 
 from empygrad.kernel import fullspace
-from empygrad.model import _stacked_eta_seeds
+from empygrad.jacobian import _stacked_eta_seeds
 from kernel_setup import ABS as KERNEL_ABS, eta_zeta
 
 

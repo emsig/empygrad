@@ -13,7 +13,7 @@ from numpy.testing import assert_allclose
 from empymod import kernel as empymod_kernel
 
 from empygrad.kernel import reflections, _fill_jac_Gam_TM, _fill_jac_Gam_TE
-from empygrad.model import _stacked_eta_seeds
+from empygrad.jacobian import _stacked_eta_seeds
 from kernel_setup import ANISO, DEPTH, EPERM, FREQ, LAMBD, RES, eta_zeta
 
 
@@ -89,7 +89,7 @@ def test_primal_matches_empymod(TM, mm, lsrc, lrec):
 
 @pytest.mark.parametrize("lsrc, lrec", LAYERS)
 @pytest.mark.parametrize("TM, mm", MODES)
-def test_jacobian_vs_fd(TM, mm, lsrc, lrec):
+def test_jacobian_vs_fd(TM, mm, lsrc, lrec, njit):
     """jRp, jRm must match central finite differences w.r.t. res."""
     _, _, jRp, jRm = _run(TM, mm, lsrc, lrec)
 

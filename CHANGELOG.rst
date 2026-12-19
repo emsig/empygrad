@@ -6,6 +6,36 @@ Version 0
 ~~~~~~~~~
 
 
+v0.2.x
+""""""
+
+*latest*
+--------
+
+Requires empymod v2.7. The Jacobian is now available through empymod itself:
+``gradient=True`` in ``empymod.bipole`` and ``empymod.dipole`` returns
+``(EM, jac)``. empymod calls empygrad at the level of its ``fem`` function.
+
+- New module ``empygrad.jacobian``, with
+
+  - ``fem_jac``: the frequency-domain field and its Jacobian; takes the
+    arguments of ``empymod.model.fem`` plus the seeds;
+  - ``eta_seeds``: the seeds d(etaH)/d(res) and d(etaV)/d(res).
+
+- ``empygrad.bipole`` and ``empygrad.dipole`` (also in ``empygrad.model``) are
+  now empymod's, re-exported: code written for v0.1 keeps working. The copies
+  of empymod's ``bipole`` and ``dipole`` (about 1500 lines) are removed, as are
+  the re-exports ``EMArray``, ``get_minimum``, and ``set_minimum``.
+- Fixed (in empymod, emsig/empymod#267): with decreasing depths (positive z
+  upwards), the layer axis of the Jacobian was reversed with respect to
+  ``res``.
+- Faster: with the DLF, the field and the Jacobian come from the same kernel
+  calls; before, the kernel was run twice (about 25 % faster).
+- Tests: the model-level tests moved to empymod; empygrad tests ``fem_jac``
+  against empymod's ``fem``. The kernel tests run compiled and as pure Python
+  (``py_func``), so the coverage includes the numba code.
+
+
 v0.1.x
 """"""
 
