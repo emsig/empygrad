@@ -8,13 +8,14 @@ files (specified in each function) from the source code distributed with
 [HuTS15]_, which can be found at `software.seg.org/2015/0001
 <https://software.seg.org/2015/0001>`_.  These functions are (c) 2015 by
 Hunziker et al. and the Society of Exploration Geophysicists,
-https://software.seg.org/disclaimer.txt.  Please read the NOTICE-file in the
-root directory for more information regarding the involved licenses.
+https://software.seg.org/disclaimer.txt.  Please read the NOTICE-file of
+empymod (https://github.com/emsig/empymod/blob/main/NOTICE) for more
+information regarding the involved licenses.
 
 """
 # Copyright 2016 The emsig community.
 #
-# This file is part of empymod.
+# This file is part of empygrad.
 #
 # Licensed under the Apache License, Version 2.0 (the "License"); you may not
 # use this file except in compliance with the License.  You may obtain a copy
