@@ -88,7 +88,7 @@ def _check_fd(ab, msrc, mrec, geom, ill):
 
 @pytest.mark.parametrize("geom", GEOM)
 @pytest.mark.parametrize("ab, msrc, mrec", ABS)
-def test_jacobian_vs_fd(ab, msrc, mrec, geom):
+def test_jacobian_vs_fd(ab, msrc, mrec, geom, njit):
     """jGTM, jGTE must match central finite differences w.r.t. res."""
     _check_fd(ab, msrc, mrec, geom, is_ill(msrc, mrec, geom))
 

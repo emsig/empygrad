@@ -14,8 +14,12 @@ with their Jacobian with respect to the layer resistivities.
 empygrad is an optional dependency of empymod: with ``gradient=True``,
 ``empymod.bipole`` and ``empymod.dipole`` return ``(EM, jac)``, where
 ``jac[..., k]`` is the derivative of ``EM`` with respect to ``res[k]``, in the
-frequency and time domains. empymod calls empygrad at the level of its
-``fem`` function (``empygrad.fem_jac``); ``empygrad.kernel`` is internal.
+frequency and time domains. ``aniso`` is held fixed.
+
+empymod calls empygrad at the level of its ``fem`` function, through
+``empygrad.fem_jac`` and ``empygrad.eta_seeds``; ``empygrad.kernel`` is
+internal. ``empygrad.bipole`` and ``empygrad.dipole`` are empymod's,
+re-exported.
 
 This is an early release, and the API may still change.
 

@@ -89,7 +89,7 @@ def test_primal_matches_empymod(TM, mm, lsrc, lrec):
 
 @pytest.mark.parametrize("lsrc, lrec", LAYERS)
 @pytest.mark.parametrize("TM, mm", MODES)
-def test_jacobian_vs_fd(TM, mm, lsrc, lrec):
+def test_jacobian_vs_fd(TM, mm, lsrc, lrec, njit):
     """jRp, jRm must match central finite differences w.r.t. res."""
     _, _, jRp, jRm = _run(TM, mm, lsrc, lrec)
 
