@@ -52,8 +52,10 @@ def test_dlf_settings_vs_fd(htarg, ab):
     assert not np.allclose(J, J_def, rtol=1e-12, atol=0)
 
 
-@pytest.mark.parametrize("signal", [None, 0])
-@pytest.mark.parametrize("ht", ['qwe', 'quad'])
+# QUAD in the time domain is slow and adds nothing (the f->t transform is
+# tested in test_dipole_time_jac.py).
+@pytest.mark.parametrize("ht, signal",
+                         [('qwe', None), ('qwe', 0), ('quad', None)])
 def test_qwe_quad_use_default_dlf(ht, signal):
     """For QWE/QUAD, EM equals empymod, and J the default-DLF Jacobian."""
     inp = {**MODEL, 'signal': signal}

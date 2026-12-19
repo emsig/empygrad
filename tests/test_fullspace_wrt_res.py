@@ -12,10 +12,10 @@ import pytest
 from numpy.testing import assert_allclose
 
 from empymod import kernel as empymod_kernel
-from empymod.utils import check_ab, check_frequency
 
 from empygrad.kernel import fullspace
 from empygrad.model import _stacked_eta_seeds
+from kernel_setup import ABS as KERNEL_ABS, eta_zeta
 
 
 RES = np.array([2e14, 10., 100.])
@@ -25,35 +25,24 @@ EPERM = np.array([1., 5., 10.])
 OFF = np.array([50., 500., 3000., 800.])
 ANGLE = np.array([0.3, 2., -1., 0.])
 
-# Kernel ab with (msrc, mrec), as returned by empymod's check_ab for all
-# user ab; ab=36 is zero by definition and never calls fullspace.
-ABS = sorted({tuple(check_ab(ab, 0)) for ab in
-              [11, 12, 13, 14, 15, 16, 21, 22, 23, 24, 25, 26, 31, 32, 33,
-               34, 35, 41, 42, 43, 44, 45, 46, 51, 52, 53, 54, 55, 56, 61,
-               62, 63, 64, 65, 66] if check_ab(ab, 0)[0] != 36})
+# Kernel ab with (msrc, mrec); ab=36 is zero by definition and never calls
+# fullspace.
+ABS = [abmm for abmm in KERNEL_ABS if abmm[0] != 36]
 
 # (zsrc, zrec): rec below, rec above, and rec at the source depth.
 DEPTHS = [(150., 250.), (300., 120.), (200., 200.)]
 
 
-def _eta_zeta(res):
-    """Return etaH, etaV, zetaH, zetaV as computed by empymod."""
-    nlay = len(res)
-    _, etaH, etaV, zetaH, zetaV = check_frequency(
-        FREQ, res, ANISO, EPERM, EPERM, np.ones(nlay), np.ones(nlay), 0)
-    return etaH, etaV, zetaH, zetaV
-
-
 def _empymod(res, lrec, ab, msrc, mrec, zsrc, zrec):
     """Return gin of empymod's fullspace, with the parameters of lrec."""
-    eta_zeta = [e[:, lrec] for e in _eta_zeta(res)]
-    return empymod_kernel.fullspace(OFF, ANGLE, zsrc, zrec, *eta_zeta, ab,
+    ez = [e[:, lrec] for e in eta_zeta(res, FREQ, ANISO, EPERM)]
+    return empymod_kernel.fullspace(OFF, ANGLE, zsrc, zrec, *ez, ab,
                                     msrc, mrec)
 
 
 def _run(lrec, ab, msrc, mrec, zsrc, zrec):
     """Return gin, jgin of empygrad's fullspace."""
-    etaH, etaV, zetaH, zetaV = _eta_zeta(RES)
+    etaH, etaV, zetaH, zetaV = eta_zeta(RES, FREQ, ANISO, EPERM)
     jac_etaH, jac_etaV, _ = _stacked_eta_seeds(
         ['res'], etaH, RES, ANISO, FREQ)
     return fullspace(OFF, ANGLE, zsrc, zrec, etaH[:, lrec], etaV[:, lrec],
@@ -87,7 +76,7 @@ def test_jacobian_vs_fd(ab, msrc, mrec, lrec, zsrc, zrec):
     # times the relative change of eta.
     if ab in [14, 25] and ANISO[lrec] == 1:
         gref, _ = _run(lrec, {14: 15, 25: 24}[ab], msrc, mrec, zsrc, zrec)
-        etaH = _eta_zeta(RES)[0][:, lrec]
+        etaH = eta_zeta(RES, FREQ, ANISO, EPERM)[0][:, lrec]
         jac_etaH = _stacked_eta_seeds(['res'], etaH[:, None], RES[lrec:lrec+1],
                                       ANISO[lrec:lrec+1], FREQ)[0][:, 0, 0]
         dlog = np.abs(jac_etaH/etaH).max()

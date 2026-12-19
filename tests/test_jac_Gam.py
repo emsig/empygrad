@@ -9,10 +9,10 @@ import numpy as np
 import pytest
 from numpy.testing import assert_allclose
 
-from empymod.utils import check_frequency
 
 from empygrad.kernel import _fill_jac_Gam_TM, _fill_jac_Gam_TE
 from empygrad.model import _stacked_eta_seeds
+from kernel_setup import eta_zeta
 
 
 RES = np.array([2e14, 0.3, 1., 50.])
@@ -23,17 +23,9 @@ LAMBD = np.array([[1e-4, 1e-2, 1e-1, 1., 10.],
                   [2e-4, 3e-3, 5e-2, 7e-1, 3.]])
 
 
-def _eta_zeta(res):
-    """Return etaH, etaV, zetaH, zetaV as computed by empymod."""
-    nlay = len(res)
-    _, etaH, etaV, zetaH, zetaV = check_frequency(
-        FREQ, res, ANISO, EPERM, EPERM, np.ones(nlay), np.ones(nlay), 0)
-    return etaH, etaV, zetaH, zetaV
-
-
 def _gam(res, TM, mm):
     """Return Gam as computed in `empymod.kernel.greenfct`."""
-    etaH, etaV, zetaH, zetaV = _eta_zeta(res)
+    etaH, etaV, zetaH, zetaV = eta_zeta(res, FREQ, ANISO, EPERM)
     if mm:  # MM => EE: switch eta and zeta.
         etaH, zetaH = -zetaH, -etaH
         etaV, zetaV = -zetaV, -etaV
@@ -50,7 +42,7 @@ def _gam(res, TM, mm):
     (True, False), (False, False), (True, True), (False, True)])
 def test_fill_jac_Gam_res_fd(TM, mm):
     """jac_Gam must match central finite differences of Gam w.r.t. res."""
-    etaH, etaV, zetaH, zetaV = _eta_zeta(RES)
+    etaH, etaV, zetaH, zetaV = eta_zeta(RES, FREQ, ANISO, EPERM)
     jac_etaH, jac_etaV, _ = _stacked_eta_seeds(
         ['res'], etaH, RES, ANISO, FREQ)
 

@@ -1,6 +1,7 @@
 """
-Kernel of empymod, calculates the wavenumber-domain electromagnetic
-response. Plus analytical full- and half-space solutions.
+Kernel of empygrad: the wavenumber-domain kernel and the analytical
+full-space solution of empymod, extended by the derivatives with respect to
+the layer parameters.
 
 The functions :func:`wavenumber`, :func:`angle_factor`, :func:`fullspace`,
 :func:`greenfct`, :func:`reflections`, and :func:`fields` are based on source
@@ -11,7 +12,6 @@ Hunziker et al. and the Society of Exploration Geophysicists,
 https://software.seg.org/disclaimer.txt.  Please read the NOTICE-file of
 empymod (https://github.com/emsig/empymod/blob/main/NOTICE) for more
 information regarding the involved licenses.
-
 """
 # Copyright 2016 The emsig community.
 #
@@ -29,9 +29,13 @@ information regarding the involved licenses.
 # License for the specific language governing permissions and limitations under
 # the License.
 
-from empymod.kernel import angle_factor
+
+# Mandatory imports
 import numpy as np
 import numba as nb
+
+# Re-exported from empymod
+from empymod.kernel import angle_factor
 
 __all__ = ['wavenumber', 'angle_factor', 'fullspace', 'greenfct',
            'reflections', 'fields']
@@ -76,32 +80,38 @@ def wavenumber(zsrc, zrec, lsrc, lrec, depth, etaH, etaV, zetaH, zetaV,
 
         `PJ0` and `PJ0b` could theoretically be added here into one, and then
         be transformed in one go.  However, `PJ0b` has to be multiplied by
-        :func:`ang_fact` later. This has to be done after the Hankel transform
-        for methods which make use of spline interpolation, in order to work
-        for offsets that are not in line with each other.
+        :func:`angle_factor` later. This has to be done after the Hankel
+        transform for methods which make use of spline interpolation, in order
+        to work for offsets that are not in line with each other.
 
-    This function is called from one of the Hankel functions in
-    :mod:`empymod.transform`.  Consult the modelling routines in
-    :mod:`empymod.model` for a description of the input and output parameters.
+    This function is called from :func:`empygrad.model._hankel_dlf_jac`.
 
     If you are solely interested in the wavenumber-domain solution you can call
     this function directly. However, you have to make sure all input arguments
     are correct, as no checks are carried out here.
 
-    Primal documentation is inherited from empymod 2.6.
+    Mirrors :func:`empymod.kernel.wavenumber` (see there for the other
+    parameters and returns), extended by the Jacobian.
+    Resistivity Jacobian: eq. (2.40), equations_public.pdf (the collection
+    is linear in PTM, PTE).
 
-    Jacobian extension (res)
-    ------------------------
+
+    Parameters
+    ----------
     jac_etaH, jac_etaV : ndarray, shape (nfreq, nlayer, nlayer_res)
         Derivatives of ``etaH``, ``etaV`` w.r.t. the parameters, as returned
-        by :func:`empygrad.model._stacked_eta_seeds`. Required; for the
-        primal only use :func:`empymod.kernel.wavenumber`.
+        by :func:`empygrad.model._stacked_eta_seeds`. Required; without
+        Jacobian use :func:`empymod.kernel.wavenumber`.
 
-    Additionally returns jPJ0, jPJ1, jPJ0b, the derivatives of PJ0, PJ1,
-    PJ0b, with the parameter axis appended as last dimension.
 
-    Resistivity Jacobian: eq. (2.40), equations_public.pdf (the
-    collection is linear in PTM, PTE).
+    Returns
+    -------
+    PJ0, PJ1, PJ0b : ndarray
+        As in :func:`empymod.kernel.wavenumber`.
+
+    jPJ0, jPJ1, jPJ0b : ndarray
+        Derivatives of PJ0, PJ1, PJ0b, with the parameter axis appended as
+        last dimension.
     """
 
     nfreq, _ = etaH.shape
@@ -230,19 +240,26 @@ def greenfct(zsrc, zrec, lsrc, lrec, depth, etaH, etaV, zetaH, zetaV,
 
     This function is called from the function :func:`wavenumber`.
 
-    Primal documentation is inherited from empymod 2.6.
+    Mirrors :func:`empymod.kernel.greenfct` (see there for the other
+    parameters and returns), extended by the Jacobian.
+    Resistivity Jacobian: eq. (2.41), (2.75), (2.84), equations_public.pdf.
 
-    Jacobian extension (res)
-    ------------------------
+
+    Parameters
+    ----------
     jac_etaH, jac_etaV : ndarray, shape (nfreq, nlayer, nlayer_res)
         Derivatives of ``etaH``, ``etaV`` w.r.t. the parameters, as returned
         by :func:`empygrad.model._stacked_eta_seeds`.
 
-    Additionally returns jGTM, jGTE, the derivatives of GTM, GTE, with the
-    parameter axis appended as last dimension.
 
-    Resistivity Jacobian: eq. (2.41), (2.75), (2.84),
-    equations_public.pdf.
+    Returns
+    -------
+    GTM, GTE : ndarray
+        As in :func:`empymod.kernel.greenfct`.
+
+    jGTM, jGTE : ndarray
+        Derivatives of GTM, GTE, with the parameter axis appended as last
+        dimension.
     """
     nfreq, nlayer = etaH.shape
     noff, nlambda = lambd.shape
@@ -660,21 +677,29 @@ def reflections(depth, e_zH, Gam, lrec, lsrc, jac_e_zH, jac_Gam):
 
     This function is called from the function :func:`greenfct`.
 
-    Primal documentation is inherited from empymod 2.6.
+    Mirrors :func:`empymod.kernel.reflections` (see there for the other
+    parameters and returns), extended by the Jacobian.
+    Resistivity Jacobian: eq. (2.11)–(2.33), equations_public.pdf.
 
-    Jacobian extension (res)
-    ------------------------
+
+    Parameters
+    ----------
     jac_e_zH : ndarray, shape (nfreq, nlayer, nlayer_res)
         Derivative of ``e_zH`` w.r.t. the parameters.
+
     jac_Gam : ndarray, shape (nfreq, noff, nlayer, nlambda, nblock)
         Derivative of ``Gam`` w.r.t. the parameters, in the compact storage
         of :func:`_fill_jac_Gam_TM`.
 
-    Additionally returns jRp, jRm, the derivatives of Rp, Rm, with the
-    parameter axis appended as last dimension.
 
-    Resistivity Jacobian: eq. (2.11)–(2.33),
-    equations_public.pdf.
+    Returns
+    -------
+    Rp, Rm : ndarray
+        As in :func:`empymod.kernel.reflections`.
+
+    jRp, jRm : ndarray
+        Derivatives of Rp, Rm, with the parameter axis appended as last
+        dimension.
     """
 
     # Get numbers and max/min layer.
@@ -826,23 +851,32 @@ def fields(depth, Rp, Rm, Gam, lrec, lsrc, zsrc, ab, TM,
 
     This function is called from the function :func:`greenfct`.
 
-    Primal documentation is inherited from empymod 2.6.
+    Mirrors :func:`empymod.kernel.fields` (see there for the other
+    parameters and returns), extended by the Jacobian.
+    Resistivity Jacobian: eq. (2.44)–(2.74), equations_public.pdf, for the
+    receiver in the source layer. The receiver-outside-source-layer
+    derivatives (eqs 95/96, 103/104 in [HuTS15]_) are not in the PDF.
 
-    Jacobian extension (res)
-    ------------------------
+
+    Parameters
+    ----------
     jac_Rp, jac_Rm : ndarray
         Derivatives of ``Rp``, ``Rm`` w.r.t. the parameters, as returned by
         :func:`reflections`.
+
     jac_Gam : ndarray, shape (nfreq, noff, nlayer, nlambda, nblock)
         Derivative of ``Gam`` w.r.t. the parameters, in the compact storage
         of :func:`_fill_jac_Gam_TM`.
 
-    Additionally returns jPu, jPd, the derivatives of Pu, Pd, with the
-    parameter axis appended as last dimension.
 
-    Resistivity Jacobian: eq. (2.44)–(2.74), equations_public.pdf, for the
-    receiver in the source layer. The receiver-outside-source-layer
-    derivatives (eqs 95/96, 103/104 in [HuTS15]_) are not in the PDF.
+    Returns
+    -------
+    Pu, Pd : ndarray
+        As in :func:`empymod.kernel.fields`.
+
+    jPu, jPd : ndarray
+        Derivatives of Pu, Pd, with the parameter axis appended as last
+        dimension.
     """
 
     nfreq, noff, nlayer, nlambda = Gam.shape
@@ -1204,20 +1238,31 @@ def fullspace(off, angle, zsrc, zrec, etaH, etaV, zetaH, zetaV, ab, msrc,
     `Gin42.F90`, `Gin43.F90`, `Gin51.F90`, `Gin52.F90`, `Gin53.F90`,
     `Gin61.F90`, and `Gin62.F90`.
 
-    This function is called from one of the modelling routines in
-    :mod:`empymod.model`. Consult these modelling routines for a description of
-    the input and output parameters.
+    This function is called from :func:`empygrad.model._fem_jac_columns`.
 
-    Jacobian extension (res)
-    ------------------------
-    ``jac_etaH`` and ``jac_etaV``, shape (nfreq, nparam), are
-    d(etaH, etaV)/d(param) of the receiver layer. The function returns
-    ``gin, jgin``, where ``jgin``, shape (nfreq, noff, nparam), is the
-    derivative of the direct field in eq. (2.35), equations_public.pdf. The
-    PDF does not give this derivative explicitly; it follows from the
-    product and quotient rule applied to equations 45--51 in [HuTS15]_.
-    Internally, the parameter axis is the first axis of the derivatives, so
-    that they broadcast with the primal arrays.
+    Mirrors :func:`empymod.kernel.fullspace` (see there for the other
+    parameters and returns), extended by the Jacobian.
+    The derivative of the direct field in eq. (2.35), equations_public.pdf,
+    is not given explicitly in the PDF; it follows from the product and
+    quotient rule applied to equations 45--51 in [HuTS15]_. Internally, the
+    parameter axis is the first axis of the derivatives, so that they
+    broadcast with the primal arrays.
+
+
+    Parameters
+    ----------
+    jac_etaH, jac_etaV : ndarray, shape (nfreq, nparam)
+        Derivatives of ``etaH``, ``etaV`` of the receiver layer w.r.t. the
+        parameters.
+
+
+    Returns
+    -------
+    gin : ndarray
+        As in :func:`empymod.kernel.fullspace`.
+
+    jgin : ndarray, shape (nfreq, noff, nparam)
+        Derivative of gin.
 
     """
     xco = np.cos(angle)*off

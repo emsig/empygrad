@@ -120,3 +120,14 @@ def test_not_implemented():
     bandpass = {'func': lambda inp, p_dict: None}
     with pytest.raises(NotImplementedError, match="bandpass"):
         dipole(**MODEL, bandpass=bandpass, verb=0, gradient=True)
+
+
+def test_gradient_false_delegates(monkeypatch):
+    """gradient=False returns only EM, computed by empymod.dipole."""
+    assert isinstance(dipole(**MODEL, verb=0, gradient=False), EMArray)
+    calls = []
+    monkeypatch.setattr(empymod, 'dipole',
+                        lambda **kwargs: calls.append(kwargs))
+    dipole(src=[0, 0, 100], rec=[1000, 0, 200], depth=[0, 300],
+           res=[1e20, 1, 10], freqtime=1, verb=0, gradient=False)
+    assert len(calls) == 1 and 'gradient' not in calls[0]

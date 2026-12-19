@@ -1,10 +1,3 @@
-.. image:: https://github.com/emsig/empygrad/actions/workflows/linux.yml/badge.svg
-   :target: https://github.com/emsig/empygrad/actions/workflows/linux.yml
-   :alt: GitHub Actions
-.. image:: https://img.shields.io/badge/license-Apache_2.0-blue.svg
-   :target: https://www.apache.org/licenses/LICENSE-2.0
-   :alt: License
-
 empygrad
 ========
 
@@ -12,25 +5,38 @@ Analytical gradients for `empymod <https://empymod.emsig.xyz>`_: the
 electromagnetic fields of 3D sources and receivers in 1D VTI media, together
 with their Jacobian with respect to the layer resistivities.
 
+- **Website:** https://emsig.xyz
+- **Source Code:** https://github.com/emsig/empygrad
+- **Bug reports:** https://github.com/emsig/empygrad/issues
+- **Contact:** see https://emsig.xyz
+
 The functions ``empygrad.bipole`` and ``empygrad.dipole`` take the same
 arguments as their empymod counterparts, plus the keyword ``gradient``. If
 True, they return ``(EM, J)``, where ``J[..., k]`` is the derivative of
 ``EM`` with respect to ``res[k]``, in the frequency and time domains.
-empymod uses empygrad for its own keyword ``gradient``, if empygrad is
-installed.
+These two functions are the public API; ``empygrad.kernel`` is internal.
 
-The derivation of the analytical derivatives is in
-``docs/equations_public.pdf``.
+This is an early release, and the API will change: the gradients will become
+available through empymod itself, with empygrad as an optional dependency.
+This will also remove most of the code that empygrad now duplicates from
+empymod.
+
+The derivation of the analytical derivatives is in `equations_public.pdf
+<https://github.com/emsig/empygrad/blob/main/docs/equations_public.pdf>`_.
 
 
 Installation
 ------------
 
-empygrad is not yet released. Install it from GitHub:
+Available through ``conda`` and ``pip``:
 
 .. code-block:: console
 
-   pip install git+https://github.com/emsig/empygrad
+   conda install -c conda-forge empygrad
+
+.. code-block:: console
+
+   pip install empygrad
 
 
 Usage

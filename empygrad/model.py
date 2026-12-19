@@ -16,10 +16,16 @@ Modelling routines with gradients.
 # WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.  See the
 # License for the specific language governing permissions and limitations under
 # the License.
+
+
+# Mandatory imports
 import numpy as np
 
+# Relative imports
 from empygrad import kernel
 
+# empymod imports
+import empymod
 from empymod.model import fem, tem
 from empymod import transform
 from empymod.utils import (
@@ -65,7 +71,8 @@ def bipole(src, rec, depth, res, freqtime, signal=None, aniso=None,
     See Also
     --------
     :func:`dipole` : EM fields due to infinitesimal small EM dipoles.
-    :func:`analytical` : Analytical full- and half-space solutions.
+    :func:`empymod.model.analytical` : Analytical full- and half-space
+                                       solutions.
 
 
     Parameters
@@ -267,7 +274,7 @@ def bipole(src, rec, depth, res, freqtime, signal=None, aniso=None,
 
         - If ``ft='fftlog'``:
 
-          - ``pts_per_dec``: sampels per decade (default: 10)
+          - ``pts_per_dec``: points per decade (default: 10)
           - ``add_dec``: additional decades [left, right] (default: [-2, 1])
           - ``q``: exponent of power law bias (default: 0); -1 <= q <= 1
 
@@ -319,6 +326,28 @@ def bipole(src, rec, depth, res, freqtime, signal=None, aniso=None,
         contain at least the keyword ``'func'``, containing the actual
         function, but can contain any other parameters too.
 
+    gradient : bool, default: False
+        If True, additionally return the Jacobian with respect to the layer
+        resistivities, using the analytical derivative eq. (2.5)–(2.101),
+        equations_public.pdf. The function then returns ``(EM, J)``, where
+        ``J`` is an ndarray of shape ``EM.shape + (nlayer, )``, and
+        ``J[..., k]`` is the derivative of EM with respect to ``res[k]``.
+        ``aniso`` is held fixed, so the vertical resistivity
+        ``res*aniso**2`` changes with ``res``.
+        If False, the call is passed on to :func:`empymod.model.bipole`.
+
+        The integration over the finite dipoles, the geometrical factors, and
+        the scaling with strength and lengths are linear, so they apply to the
+        Jacobian of the point dipoles as to the field. Current-density
+        receivers (``mrec='j'``) scale the field with etaH of the receiver
+        layer, which depends on res (product rule). The magnetic-flux factor
+        zetaH does not depend on res.
+
+        For ``ht='dlf'``, the Jacobian uses the same DLF as EM (standard,
+        lagged, or splined); for ``ht='qwe'`` and ``ht='quad'``, it uses the
+        default DLF. Not implemented for a user-defined ``res`` dict nor for
+        a ``bandpass`` function.
+
 
     Returns
     -------
@@ -336,13 +365,19 @@ def bipole(src, rec, depth, res, freqtime, signal=None, aniso=None,
         The shape of EM is (nfreqtime, nrec, nsrc). However, single dimensions
         are removed, unless you set ``squeeze=False``.
 
+    J : ndarray, (nfreqtime, nrec, nsrc, nlayer)
+        Only if ``gradient=True``: Jacobian of EM with respect to the layer
+        resistivities ``res``; ``J[..., k]`` is the derivative of EM with
+        respect to ``res[k]``. Its shape is the shape of EM plus a trailing
+        axis over the layers (single dimensions removed as for EM).
+
 
     Examples
     --------
 
     .. ipython::
 
-       In [1]: import empymod
+       In [1]: import empygrad
           ...: import numpy as np
           ...: # x-directed dipole source: x0, x1, y0, y1, z0, z1
           ...: src = [-50, 50, 0, 0, 100, 100]
@@ -352,73 +387,27 @@ def bipole(src, rec, depth, res, freqtime, signal=None, aniso=None,
           ...: depth = [0, 300, 1000, 1050]
           ...: # layer resistivities
           ...: res = [1e20, .3, 1, 50, 1]
-          ...: # Frequency
-          ...: freq = 1
-          ...: # Calculate electric field due to an electric source at 1 Hz.
-          ...: # [msrc = mrec = False (default)]
-          ...: EMfield = empymod.bipole(src, rec, depth, res, freq, verb=3)
-       Out[1]:
-          ...: :: empymod START  ::  v2.0.0
-          ...:
-          ...:    depth       [m] :  0 300 1000 1050
-          ...:    res     [Ohm.m] :  1E+20 0.3 1 50 1
-          ...:    aniso       [-] :  1 1 1 1 1
-          ...:    epermH      [-] :  1 1 1 1 1
-          ...:    epermV      [-] :  1 1 1 1 1
-          ...:    mpermH      [-] :  1 1 1 1 1
-          ...:    mpermV      [-] :  1 1 1 1 1
-          ...:    direct field    :  Comp. in wavenumber domain
-          ...:    frequency  [Hz] :  1
-          ...:    Hankel          :  DLF (Fast Hankel Transform)
-          ...:      > Filter      :  key_201_2009
-          ...:      > DLF type    :  Standard
-          ...:    Loop over       :  None (all vectorized)
-          ...:    Source type     : Electric field
-          ...:    Receiver type   : Electric field
-          ...:    Source(s)       :  1 dipole(s)
-          ...:      > intpts      :  1 (as dipole)
-          ...:      > length  [m] :  100
-          ...:      > strength[A] :  0
-          ...:      > x_c     [m] :  0
-          ...:      > y_c     [m] :  0
-          ...:      > z_c     [m] :  100
-          ...:      > azimuth [°] :  0
-          ...:      > dip     [°] :  0
-          ...:    Receiver(s)     :  10 dipole(s)
-          ...:      > x       [m] :  500 - 5000 : 10  [min-max; #]
-          ...:      > y       [m] :  0 - 0 : 10  [min-max; #]
-          ...:      > z       [m] :  200
-          ...:      > azimuth [°] :  0
-          ...:      > dip     [°] :  0
-          ...:    Required ab's   :  11
-          ...:
-          ...: :: empymod END; runtime = 0:00:00.005536 :: 1 kernel call(s)
+          ...: # Electric field and its Jacobian w.r.t. res at 1 Hz.
+          ...: EM, J = empygrad.bipole(
+          ...:         src, rec, depth, res, 1, gradient=True, verb=1)
 
-       In [2]: EMfield[0]
-       Out[2]: (1.6880934577857306e-10-3.083031298956568e-10j)
+       In [2]: EM[0]
+       Out[2]: (1.6880934577857306e-10-3.083031298956567e-10j)
 
-    Jacobian extension (res)
-    ------------------------
-    gradient : bool, default: False
-        If True, additionally return the Jacobian with respect to the layer
-        resistivities, using the analytical derivative eq. (2.5)–(2.101),
-        equations_public.pdf. The function then returns ``(EM, J)``, where
-        ``J`` is an ndarray of shape ``EM.shape + (nlayer, )``, and
-        ``J[..., k]`` is the derivative of EM with respect to ``res[k]``.
-
-        The integration over the finite dipoles, the geometrical factors, and
-        the scaling with strength and lengths are linear, so they apply to the
-        Jacobian of the point dipoles as to the field. Current-density
-        receivers (``mrec='j'``) scale the field with etaH of the receiver
-        layer, which depends on res (product rule). The magnetic-flux factor
-        zetaH does not depend on res.
-
-        For ``ht='dlf'``, the Jacobian uses the same DLF as EM (standard,
-        lagged, or splined); for ``ht='qwe'`` and ``ht='quad'``, it uses the
-        default DLF. Not implemented for a user-defined ``res`` dict nor for
-        a ``bandpass`` function.
+       In [3]: J.shape  # 10 receivers, 5 layers
+       Out[3]: (10, 5)
     """
     jac_params = _parse_jac(gradient)
+
+    # Without gradient, the result is exactly empymod's: delegating to it
+    # keeps this function from diverging from empymod. The code below is a
+    # copy of empymod's bipole, extended by the Jacobian.
+    if jac_params is None:
+        return empymod.bipole(
+            src=src, rec=rec, depth=depth, res=res, freqtime=freqtime,
+            signal=signal, aniso=aniso, epermH=epermH, epermV=epermV,
+            mpermH=mpermH, mpermV=mpermV, msrc=msrc, srcpts=srcpts, mrec=mrec,
+            recpts=recpts, strength=strength, **kwargs)
 
     # Get kwargs with defaults.
     out = get_kwargs(
@@ -735,7 +724,7 @@ def dipole(src, rec, depth, res, freqtime, signal=None, ab=11, aniso=None,
     --------
     :func:`bipole` : EM fields due to arbitrary rotated, finite length EM
                      dipoles.
-    :func:`loop` : EM fields due to a magnetic source loop.
+    :func:`empymod.model.loop` : EM fields due to a magnetic source loop.
 
 
     Parameters
@@ -847,6 +836,21 @@ def dipole(src, rec, depth, res, freqtime, signal=None, ab=11, aniso=None,
         contain at least the keyword ``'func'``, containing the actual
         function, but can contain any other parameters too.
 
+    gradient : bool, default: False
+        If True, additionally return the Jacobian with respect to the layer
+        resistivities, using the analytical derivative eq. (2.5)–(2.101),
+        equations_public.pdf. The function then returns ``(EM, J)``, where
+        ``J`` is an ndarray of shape ``EM.shape + (nlayer, )``, and
+        ``J[..., k]`` is the derivative of EM with respect to ``res[k]``.
+        ``aniso`` is held fixed, so the vertical resistivity
+        ``res*aniso**2`` changes with ``res``.
+        If False, the call is passed on to :func:`empymod.model.dipole`.
+
+        For ``ht='dlf'``, the Jacobian uses the same DLF as EM (standard,
+        lagged, or splined); for ``ht='qwe'`` and ``ht='quad'``, it uses the
+        default DLF. Not implemented for a user-defined ``res`` dict nor for
+        a ``bandpass`` function.
+
 
     Returns
     -------
@@ -862,38 +866,43 @@ def dipole(src, rec, depth, res, freqtime, signal=None, ab=11, aniso=None,
         The shape of EM is (nfreqtime, nrec, nsrc). However, single dimensions
         are removed.
 
+    J : ndarray, (nfreqtime, nrec, nsrc, nlayer)
+        Only if ``gradient=True``: Jacobian of EM with respect to the layer
+        resistivities ``res``; ``J[..., k]`` is the derivative of EM with
+        respect to ``res[k]``. Its shape is the shape of EM plus a trailing
+        axis over the layers (single dimensions removed as for EM).
+
 
     Examples
     --------
 
     .. ipython::
 
-       In [1]: import empymod
+       In [1]: import empygrad
           ...: import numpy as np
           ...: src = [0, 0, 100]
           ...: rec = [np.arange(1, 11)*500, np.zeros(10), 200]
           ...: depth = [0, 300, 1000, 1050]
           ...: res = [1e20, .3, 1, 50, 1]
-          ...: EMfield = empymod.dipole(
-          ...:         src, rec, depth, res, freqtime=1, verb=1)
-          ...: EMfield[0]
-       Out[1]: (1.6880934577857306e-10-3.083031298956568e-10j)
+          ...: EM, J = empygrad.dipole(
+          ...:         src, rec, depth, res, freqtime=1, gradient=True, verb=1)
 
-    Jacobian extension (res)
-    ------------------------
-    gradient : bool, default: False
-        If True, additionally return the Jacobian with respect to the layer
-        resistivities, using the analytical derivative eq. (2.5)–(2.101),
-        equations_public.pdf. The function then returns ``(EM, J)``, where
-        ``J`` is an ndarray of shape ``EM.shape + (nlayer, )``, and
-        ``J[..., k]`` is the derivative of EM with respect to ``res[k]``.
+       In [2]: EM[0]
+       Out[2]: (1.6880934577857306e-10-3.083031298956567e-10j)
 
-        For ``ht='dlf'``, the Jacobian uses the same DLF as EM (standard,
-        lagged, or splined); for ``ht='qwe'`` and ``ht='quad'``, it uses the
-        default DLF. Not implemented for a user-defined ``res`` dict nor for
-        a ``bandpass`` function.
+       In [3]: J.shape  # 10 receivers, 5 layers
+       Out[3]: (10, 5)
     """
     jac_params = _parse_jac(gradient)
+
+    # Without gradient, the result is exactly empymod's: delegating to it
+    # keeps this function from diverging from empymod. The code below is a
+    # copy of empymod's dipole, extended by the Jacobian.
+    if jac_params is None:
+        return empymod.dipole(
+            src=src, rec=rec, depth=depth, res=res, freqtime=freqtime,
+            signal=signal, ab=ab, aniso=aniso, epermH=epermH, epermV=epermV,
+            mpermH=mpermH, mpermV=mpermV, **kwargs)
 
     # Get kwargs with defaults.
     out = get_kwargs(
