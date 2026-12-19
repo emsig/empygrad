@@ -1,0 +1,7 @@
+prune docs
+prune tests
+prune .github
+exclude MANIFEST.in
+exclude CHANGELOG.rst
+exclude Makefile
+exclude .gitignore
