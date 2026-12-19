@@ -15,8 +15,9 @@ v0.2.x
 - New structure: empymod's ``bipole`` and ``dipole`` compute the Jacobian with
   ``gradient=True`` (empymod v2.7), and call empygrad at the level of ``fem``.
   empygrad provides ``fem_jac``, which returns the frequency-domain field and
-  its Jacobian, and ``eta_seeds``. ``bipole`` and ``dipole`` in empygrad (and
-  ``empygrad.model``) are now empymod's, re-exported; the re-exports
+  its Jacobian, and ``eta_seeds``, in the new module ``empygrad.jacobian``.
+  ``bipole`` and ``dipole`` in empygrad (and ``empygrad.model``) are now
+  empymod's, re-exported; the re-exports
   ``EMArray``, ``get_minimum``, and ``set_minimum`` are removed. Requires
   empymod v2.7.
 - With the DLF, the field and the Jacobian come from the same kernel calls;

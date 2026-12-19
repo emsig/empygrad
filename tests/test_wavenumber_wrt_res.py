@@ -16,7 +16,7 @@ from numpy.testing import assert_allclose
 from empymod import kernel as empymod_kernel
 
 from empygrad.kernel import wavenumber
-from empygrad.model import _stacked_eta_seeds
+from empygrad.jacobian import _stacked_eta_seeds
 from kernel_setup import (
     ABS, ANISO, DEPTH, EPERM, FREQ, GEOM, ILL, LAMBD, RES, eta_zeta, is_ill)
 

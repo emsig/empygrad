@@ -17,7 +17,7 @@ from empymod import kernel as empymod_kernel
 
 from empygrad.kernel import (
     fields, reflections, _fill_jac_Gam_TM, _fill_jac_Gam_TE)
-from empygrad.model import _stacked_eta_seeds
+from empygrad.jacobian import _stacked_eta_seeds
 from kernel_setup import eta_zeta
 
 

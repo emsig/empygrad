@@ -12,7 +12,7 @@ from numpy.testing import assert_allclose
 
 from empymod.utils import check_frequency
 
-from empygrad.model import _parse_jac, _stacked_eta_seeds
+from empygrad.jacobian import _parse_jac, _stacked_eta_seeds
 
 
 # ---------------------------------------------------------------------------
