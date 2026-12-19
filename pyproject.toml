@@ -1,14 +1,14 @@
 [build-system]
-requires = ["setuptools>=64", "setuptools_scm>=8"]
+requires = ["setuptools>=77", "setuptools_scm>=8"]
 build-backend = "setuptools.build_meta"
 
 [project]
 name = "empygrad"
 description = "Analytical resistivity Jacobians for 1D VTI electromagnetic media"
-readme = "README.md"
-requires-python = ">=3.11"
+readme = "README.rst"
+requires-python = ">=3.12"
 license = "Apache-2.0"
-license-files = ["LICENSE"]
+license-files = ["LICENSE", "CREDITS.rst"]
 authors = [
     {name = "Wouter Deleersnyder"},
     {name = "The emsig community", email = "info@emsig.xyz"},
@@ -18,9 +18,14 @@ dependencies = [
     "numpy>=2.0.0",
     "numba",
 ]
+classifiers = [
+    "Development Status :: 4 - Beta",
+    "Programming Language :: Python",
+]
 dynamic = ["version"]
 
 [project.urls]
+Homepage = "https://emsig.xyz"
 Repository = "https://github.com/emsig/empygrad"
 Wouter = "https://www.wouterdeleersnyder.be"
 
@@ -31,6 +36,13 @@ tests = [
     "pytest_cov",
     "flake8-pyproject",
     "vulture",
+]
+all = [
+    "empygrad[tests]",
+]
+build = [
+    "setuptools_scm>=8",
+    "setuptools>=77",
 ]
 
 [tool.setuptools.packages.find]
