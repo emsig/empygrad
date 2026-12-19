@@ -20,3 +20,5 @@ respect to the layer resistivities ``res``, in the frequency and time domains.
 
 This is an early release, and the API will change: the gradients will become
 available through empymod itself, with empygrad as an optional dependency.
+This will also remove most of the code that empygrad now duplicates from
+empymod.

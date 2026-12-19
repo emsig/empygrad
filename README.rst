@@ -18,6 +18,8 @@ These two functions are the public API; ``empygrad.kernel`` is internal.
 
 This is an early release, and the API will change: the gradients will become
 available through empymod itself, with empygrad as an optional dependency.
+This will also remove most of the code that empygrad now duplicates from
+empymod.
 
 The derivation of the analytical derivatives is in `equations_public.pdf
 <https://github.com/emsig/empygrad/blob/main/docs/equations_public.pdf>`_.
