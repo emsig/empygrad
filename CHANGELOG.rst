@@ -26,6 +26,9 @@ Requires empymod v2.7. The Jacobian is now available through empymod itself:
   now empymod's, re-exported: code written for v0.1 keeps working. The copies
   of empymod's ``bipole`` and ``dipole`` (about 1500 lines) are removed, as are
   the re-exports ``EMArray``, ``get_minimum``, and ``set_minimum``.
+- Fixed (in empymod, emsig/empymod#267): with decreasing depths (positive z
+  upwards), the layer axis of the Jacobian was reversed with respect to
+  ``res``.
 - Faster: with the DLF, the field and the Jacobian come from the same kernel
   calls; before, the kernel was run twice (about 25 % faster).
 - Tests: the model-level tests moved to empymod; empygrad tests ``fem_jac``
