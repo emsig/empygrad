@@ -25,6 +25,10 @@ concurrency:
   group: ${{ github.workflow }}-${{ github.ref }}
   cancel-in-progress: true
 
+# Read-only token by default; jobs that need more set their own.
+permissions:
+  contents: read
+
 jobs:
   test:
 
@@ -37,16 +41,16 @@ jobs:
         case:
           - python-version: "3.12"
             name: minimal
-            conda: "numba 'numpy==2.0.0' 'empymod==2.6.3'"
+            conda: "numba 'numpy==2.0.0' scipy scooby libdlf"
           - python-version: "3.13"
             name: plain
-            conda: "numba numpy empymod"
+            conda: "numba numpy scipy scooby libdlf"
           - python-version: "3.14"
             name: plain
-            conda: "numba numpy empymod"
+            conda: "numba numpy scipy scooby libdlf"
           - python-version: "3.15"
             name: plain
-            conda: "numba numpy empymod"
+            conda: "numba numpy scipy scooby libdlf"
 
     env:
       # Used for coveralls flag
@@ -57,7 +61,7 @@ jobs:
 
       # Checks-out your repository under $GITHUB_WORKSPACE
       - name: Checkout
-        uses: actions/checkout@v7.0.1
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1  # v7.0.1
         with:
           # Need to fetch more than the last commit so that setuptools-scm can
           # create the correct version string. If the number of commits since
@@ -73,7 +77,7 @@ jobs:
         run: git fetch origin 'refs/tags/*:refs/tags/*'
 
       - name: Setup miniconda
-        uses: conda-incubator/setup-miniconda@v4.1.0
+        uses: conda-incubator/setup-miniconda@be893c923ea9cf1cf7cd510fbdde27c7e18cbdcb  # v4.1.0
         with:
           auto-update-conda: true
           python-version: ${{ matrix.case.python-version }}
@@ -102,11 +106,16 @@ jobs:
         shell: bash -l {0}
         run: |
           python -m pip install --upgrade pip
-          make install
+          # TEMPORARY, until empymod v2.7 is released: empymod from git,
+          # empygrad without deps (requires empymod>=2.7). Then: empymod
+          # back into the conda install (minimal: 'empymod==2.7.0'), and
+          # `make install`.
+          python -m pip install --no-deps git+https://github.com/emsig/empymod
+          python -m pip install --no-deps -e .
           pytest --cov=empygrad --cov-report=lcov
 
       - name: Coveralls
-        uses: coverallsapp/github-action@v2.3.8
+        uses: coverallsapp/github-action@8d6379e14d29928660c4ba802d8e85393440b329  # v2.3.8
         with:
           file: coverage.lcov
           format: lcov
@@ -125,7 +134,7 @@ jobs:
     steps:
 
       - name: Checkout
-        uses: actions/checkout@v7.0.1
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1  # v7.0.1
         with:
           fetch-depth: 100
           persist-credentials: false
@@ -134,7 +143,7 @@ jobs:
         run: git fetch origin 'refs/tags/*:refs/tags/*'
 
       - name: Setup miniconda
-        uses: conda-incubator/setup-miniconda@v4.1.0
+        uses: conda-incubator/setup-miniconda@be893c923ea9cf1cf7cd510fbdde27c7e18cbdcb  # v4.1.0
         with:
           auto-update-conda: true
           python-version: "3.14"
@@ -163,7 +172,7 @@ jobs:
     runs-on: ubuntu-latest
     steps:
     - name: Coveralls Finished
-      uses: coverallsapp/github-action@v2.3.8
+      uses: coverallsapp/github-action@8d6379e14d29928660c4ba802d8e85393440b329  # v2.3.8
       with:
         parallel-finished: true
 
@@ -183,7 +192,7 @@ jobs:
     steps:
       # Checks-out your repository under $GITHUB_WORKSPACE
       - name: Checkout
-        uses: actions/checkout@v7.0.1
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1  # v7.0.1
         with:
           # Need to fetch more than the last commit so that setuptools-scm can
           # create the correct version string. If the number of commits since
@@ -199,7 +208,7 @@ jobs:
         run: git fetch origin 'refs/tags/*:refs/tags/*'
 
       - name: Setup Python
-        uses: actions/setup-python@v7.1.0
+        uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0  # v7.1.0
         with:
           python-version: "3.14"
 
@@ -226,7 +235,7 @@ jobs:
 
       - name: Publish to Test PyPI
         if: success()
-        uses: pypa/gh-action-pypi-publish@v1.14.3
+        uses: pypa/gh-action-pypi-publish@7245906fb61fa33a13554f9d5fb856fe61758086  # v1.14.3
         with:
           repository-url: https://test.pypi.org/legacy/
           # Allow existing releases on test PyPI without errors.
@@ -239,4 +248,4 @@ jobs:
       - name: Publish to PyPI
         # Only for releases
         if: success() && github.event_name == 'release'
-        uses: pypa/gh-action-pypi-publish@v1.14.3
+        uses: pypa/gh-action-pypi-publish@7245906fb61fa33a13554f9d5fb856fe61758086  # v1.14.3

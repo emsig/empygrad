@@ -6,6 +6,10 @@ d(Rp)/d(res), d(Rm)/d(res), eq. (2.11)–(2.33) in equations_public.pdf, are
 validated against central finite differences of the empymod reflections,
 with the seeds of `_stacked_eta_seeds` and `_fill_jac_Gam_TM/TE` as input.
 """
+import os
+import sys
+import subprocess
+
 import numpy as np
 import pytest
 from numpy.testing import assert_allclose
@@ -13,7 +17,7 @@ from numpy.testing import assert_allclose
 from empymod import kernel as empymod_kernel
 
 from empygrad.kernel import reflections, _fill_jac_Gam_TM, _fill_jac_Gam_TE
-from empygrad.model import _stacked_eta_seeds
+from empygrad.jacobian import _stacked_eta_seeds
 from kernel_setup import ANISO, DEPTH, EPERM, FREQ, LAMBD, RES, eta_zeta
 
 
@@ -89,7 +93,7 @@ def test_primal_matches_empymod(TM, mm, lsrc, lrec):
 
 @pytest.mark.parametrize("lsrc, lrec", LAYERS)
 @pytest.mark.parametrize("TM, mm", MODES)
-def test_jacobian_vs_fd(TM, mm, lsrc, lrec):
+def test_jacobian_vs_fd(TM, mm, lsrc, lrec, njit):
     """jRp, jRm must match central finite differences w.r.t. res."""
     _, _, jRp, jRm = _run(TM, mm, lsrc, lrec)
 
@@ -110,3 +114,42 @@ def test_jacobian_vs_fd(TM, mm, lsrc, lrec):
             atol = max(1e-8*np.abs(fd).max(),
                        1e2*np.finfo(float).eps*np.abs(R).max()/h)
             assert_allclose(jac, fd, rtol=1e-6, atol=atol)
+
+
+CACHE_SCRIPT = """
+import sys
+import numba
+import numpy as np
+from empygrad import kernel
+
+# Small functions, compiled first, shift the counter of numba.
+for i in range(int(sys.argv[1])):
+    numba.njit(lambda x: x)(1)
+
+depth = np.array([-np.inf, 0, 100, 200])
+lay = np.array(3), np.array(1)
+for dtype in sys.argv[2:]:
+    e_zH = np.array([[1, 0.1, 2, 0.5]], dtype=dtype)
+    Gam = np.full((1, 1, 4, 1), 0.01, dtype=dtype)
+    jac = np.zeros((1, 4, 4), dtype=dtype)
+    jac[0, range(4), range(4)] = 0.1
+    jGam = np.full((1, 1, 4, 1, 1), 0.02, dtype=dtype)
+    inp = (depth, e_zH, Gam, *lay, jac, jGam)
+    out = kernel.reflections(*inp)
+    ref = kernel.reflections.py_func(*inp)
+    for a, b in zip(out, ref):
+        assert a.shape == b.shape
+        np.testing.assert_allclose(a, b)
+"""
+
+
+def test_reflections_numba_cache(tmp_path):
+    """Frequency and Laplace domain, cached in different sessions.
+
+    The internal names which numba gives to max([a, b]) and min([a, b]) only
+    differ by a counter; from the cache, one could be used for the other.
+    """
+    env = {**os.environ, 'NUMBA_CACHE_DIR': str(tmp_path)}
+    for args in [['2', 'complex'], ['0', 'float'], ['0', 'complex', 'float']]:
+        subprocess.run([sys.executable, '-c', CACHE_SCRIPT, *args], env=env,
+                       check=True)

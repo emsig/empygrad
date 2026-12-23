@@ -19,18 +19,20 @@ Analytical resistivity Jacobians for layered VTI media.
 
 
 # Import all modules
+from empygrad import jacobian
 from empygrad import kernel
 from empygrad import model
 from empygrad import utils
 
 # Import most important functions
+from empygrad.jacobian import eta_seeds, fem_jac
 from empygrad.model import bipole, dipole
 
 # Re-exported from empymod
-from empymod.utils import EMArray, Report, get_minimum, set_minimum
+from empymod.utils import Report
 
-__all__ = ["kernel", "model", "utils", "bipole", "dipole",
-           "EMArray", "Report", "get_minimum", "set_minimum"]
+__all__ = ["jacobian", "kernel", "model", "utils", "eta_seeds", "fem_jac",
+           "bipole", "dipole", "Report"]
 
 # Version defined in utils, so we can easier use it within the package itself.
 __version__ = utils.__version__
