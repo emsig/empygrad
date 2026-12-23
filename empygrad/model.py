@@ -1,9 +1,10 @@
 """
 Modelling routines: empymod's, re-exported.
 
-With ``gradient=True``, :func:`bipole` and :func:`dipole` return the field and
-its Jacobian, computed by empygrad. This module keeps ``empygrad.model.bipole``
-and ``empygrad.model.dipole`` (empygrad v0.1) working.
+With the keyword ``gradient``, :func:`bipole` and :func:`dipole` return the
+field and its Jacobian, computed by empygrad. This module keeps
+``empygrad.model.bipole`` and ``empygrad.model.dipole`` (empygrad v0.1)
+working.
 """
 # Copyright 2026 The emsig community.
 #
@@ -22,7 +23,7 @@ and ``empygrad.model.dipole`` (empygrad v0.1) working.
 # the License.
 
 
-# Re-exported from empymod (with gradient=True, they call empygrad)
+# Re-exported from empymod (with `gradient`, they call empygrad)
 from empymod.model import bipole, dipole
 
 __all__ = ['bipole', 'dipole']

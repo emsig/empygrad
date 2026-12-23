@@ -11,12 +11,11 @@ with their Jacobian with respect to the layer resistivities.
 - **Contact:** see https://emsig.xyz
 - **Zenodo:** https://doi.org/10.5281/zenodo.25420299
 
-empygrad is an optional dependency of empymod: with ``gradient=True``,
+empygrad is an optional dependency of empymod: with ``gradient='res'``,
 ``empymod.bipole`` and ``empymod.dipole`` return ``(EM, jac)``, where
 ``jac[..., k]`` is the derivative of ``EM`` with respect to ``res[k]``, in the
-frequency and time domains. ``aniso`` is held fixed. Instead of True,
-``gradient`` also takes the name of the parameter, or a list of names (then
-``jac`` is a dict); currently only ``'res'`` is available.
+frequency and time domains. ``aniso`` is held fixed. For a list of names,
+``jac`` is a dict; True is the same as ``'res'``, currently the only parameter.
 
 empymod calls empygrad at the level of its ``fem`` function, through
 ``empygrad.fem_jac`` and ``empygrad.eta_seeds``; ``empygrad.kernel`` is
@@ -53,7 +52,7 @@ Usage
 
    EM, jac = empymod.dipole(
        src=[0, 0, 100], rec=[2000, 0, 200], depth=[0, 300, 1000],
-       res=[1e20, 0.3, 1, 50], freqtime=1, gradient=True,
+       res=[1e20, 0.3, 1, 50], freqtime=1, gradient='res',
    )
 
 

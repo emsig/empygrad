@@ -8,7 +8,7 @@ finite differences of it, for the DLF (field and Jacobian from the same kernel
 calls), QWE and QUAD (Jacobian with the default DLF), the loops over
 frequencies and offsets, the analytical direct field, and a full-space.
 
-The model-level tests (`empymod.bipole`/`dipole(..., gradient=True)`) are in
+The model-level tests (`empymod.bipole`/`dipole` with `gradient`) are in
 empymod.
 """
 import numpy as np
