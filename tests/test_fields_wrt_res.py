@@ -48,8 +48,8 @@ LAYERS = [
 # primal contains 1 + Rm ~ 1e-8. The round-off error of a double-precision
 # FD of it decreases with 1/h, and is large for small steps. These cases use
 # a fourth-order FD with a larger step and a relaxed rtol (the analytical
-# derivative is not affected); the same geometries are tested strictly with
-# a conductive top layer.
+# derivative is not affected for the models used here); the same geometries
+# are tested strictly with a conductive top layer.
 ILL_CONDITIONED = [(1, 0, 100.), (3, 0, 700.)]
 
 # (TM, mm): mm = magnetic source and receiver.

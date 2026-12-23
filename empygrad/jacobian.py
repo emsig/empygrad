@@ -101,8 +101,9 @@ def fem_jac(ab, off, angle, zsrc, zrec, lsrc, lrec, depth, freq, etaH, etaV,
         As in :func:`empymod.model.fem`.
 
     jac_etaH, jac_etaV : complex ndarray, shape (nfreq, nlayer, nparam)
-        Seeds, as returned by :func:`eta_seeds`. Column ``k`` can only depend
-        on layer ``k % nlayer``; other entries are ignored.
+        Seeds, as returned by :func:`eta_seeds`: one column per layer for
+        each parameter. Column ``k`` can only depend on layer ``k % nlayer``;
+        all other entries must be zero.
 
 
     Returns
@@ -115,6 +116,15 @@ def fem_jac(ab, off, angle, zsrc, zrec, lsrc, lrec, depth, freq, etaH, etaV,
         respect to parameter ``k``.
 
     """
+    # The kernel relies on one column per layer for each parameter.
+    if (jac_etaH.shape != jac_etaV.shape or jac_etaH.ndim != 3 or
+            jac_etaH.shape[:2] != etaH.shape or
+            jac_etaH.shape[2] % etaH.shape[1] != 0):
+        raise ValueError(
+            "`jac_etaH` and `jac_etaV` must have the shape (nfreq, nlayer, "
+            f"n*nlayer), with (nfreq, nlayer)={etaH.shape}; provided: "
+            f"{jac_etaH.shape}, {jac_etaV.shape}.")
+
     xdir = True if xdirect is None else xdirect
     inp = (ab, off, angle, zsrc, zrec, lsrc, lrec, depth, freq, etaH, etaV,
            zetaH, zetaV, xdirect)

@@ -95,6 +95,16 @@ def test_dlf(ab, xdirect):
     _check(MODEL, ab=ab, xdirect=xdirect)
 
 
+@pytest.mark.parametrize("xdirect", [False, True])
+@pytest.mark.parametrize("ab", [11, 13, 33, 16, 66])
+def test_laplace(ab, xdirect):
+    """Laplace domain (negative frequencies): everything is real."""
+    model = {**MODEL, 'freq': [-0.5, -1.0]}
+    for zrec in [200., 600.]:  # Same and different layers
+        model['rec'] = MODEL['rec'][:2] + [zrec]
+        assert np.isrealobj(_check(model, ab=ab, xdirect=xdirect))
+
+
 @pytest.mark.parametrize("htarg", [{'pts_per_dec': -1}, {'pts_per_dec': 10},
                                    {'dlf': 'key_101_2009'}])
 def test_dlf_settings(htarg):
@@ -140,6 +150,16 @@ def test_ab36():
         *inp, jac_etaH=jac_etaH, jac_etaV=jac_etaV)
     assert kcount == 0
     assert np.all(fEM == 0) and np.all(jfEM == 0)
+
+
+def test_wrong_seeds():
+    """Every parameter needs one column for each layer."""
+    inp, sinp = _inp(MODEL)
+    jH, jV = eta_seeds(*sinp)
+    for H, V in [(jH[..., :1], jV[..., :1]), (jH, jV[..., :2]),
+                 (jH[:1], jV[:1]), (jH[..., 0], jV[..., 0])]:
+        with pytest.raises(ValueError, match="must have the shape"):
+            fem_jac(*inp, jac_etaH=H, jac_etaV=V)
 
 
 def test_eta_seeds():

@@ -47,8 +47,8 @@ def is_ill(msrc, mrec, geom):
     1 + Rm ~ 1e-8. The round-off error of a double-precision FD of it is
     ~3e-5/h (h the relative step), so it is large for small steps.
     These cases use a fourth-order FD with a larger step and a relaxed rtol
-    (the analytical derivative is not affected); the same geometries are
-    tested strictly with a conductive top layer.
+    (the analytical derivative is not affected for the models used here); the
+    same geometries are tested strictly with a conductive top layer.
     """
     lsrc, lrec = geom[:2]
     if mrec and not msrc:  # ME => EM: src and rec are swapped.

@@ -24,9 +24,11 @@ Requires empymod v2.7. The Jacobian is now available through empymod itself:
     argument ``gradient`` of empymod (True, a name, or a list of names).
 
 - ``empygrad.bipole`` and ``empygrad.dipole`` (also in ``empygrad.model``) are
-  now empymod's, re-exported: code written for v0.1 keeps working. The copies
-  of empymod's ``bipole`` and ``dipole`` (about 1500 lines) are removed, as are
-  the re-exports ``EMArray``, ``get_minimum``, and ``set_minimum``.
+  now empymod's, re-exported. The copies of empymod's ``bipole`` and ``dipole``
+  (about 1000 lines) are removed, as are the re-exports ``EMArray``,
+  ``get_minimum``, and ``set_minimum``.
+- Bug fix (also in empymod): wrong results or crashes if the frequency and
+  Laplace domains were used with the same ``numba`` cache.
 - Fixed (in empymod, emsig/empymod#267): with decreasing depths (positive z
   upwards), the layer axis of the Jacobian was reversed with respect to
   ``res``.

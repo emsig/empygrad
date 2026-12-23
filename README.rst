@@ -41,7 +41,7 @@ Install it together with empymod (v2.7 or later), through ``conda`` or
 
 .. code-block:: console
 
-   pip install empymod[grad]
+   pip install "empymod[grad]"
 
 
 Usage
