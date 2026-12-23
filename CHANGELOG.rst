@@ -39,6 +39,18 @@ Requires empymod v2.7. The Jacobian is now available through empymod itself:
 v0.1.x
 """"""
 
+v0.1.1: Fastmath everywhere
+---------------------------
+
+**2026-12-23**
+
+- Bug fix: The Jacobian contained NaN's for a receiver in the first layer with
+  empymod v2.6.3 and ``numba`` v0.68. As in empymod, all jitted functions use
+  ``fastmath`` now.
+
+- Requires now empymod v2.6.3.
+
+
 v0.1.0: First release
 ---------------------
 

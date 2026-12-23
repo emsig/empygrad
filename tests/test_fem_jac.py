@@ -74,7 +74,7 @@ def _check(model, rtol=1e-6, **kwargs):
     fEM, kcount, conv, jfEM = fem_jac(
         *inp, jac_etaH=jac_etaH, jac_etaV=jac_etaV)
     ref = fem(*inp)
-    assert_allclose(fEM, ref[0], rtol=0, atol=0)
+    assert_allclose(fEM, ref[0], rtol=1e-8, atol=0)
     assert kcount == ref[1]
     assert conv == ref[2]
     assert jfEM.shape == fEM.shape + (len(model['res']), )
@@ -152,3 +152,35 @@ def test_eta_seeds():
                     (freq.size, res.size)))
     assert_allclose(jac_etaV[:, idx, idx], np.broadcast_to(
         -1/(res**2*aniso**2), (freq.size, res.size)))
+
+
+@pytest.mark.parametrize("ab", [11, 13, 31, 33, 16, 34, 44, 66])
+def test_all_layer_pairs(ab):
+    """Finite and reciprocal for all layer pairs, also the outermost layers.
+
+    The first and last layers are infinitely thick. Swapping source and
+    receiver yields the same field and Jacobian; with opposite sign if one is
+    electric and the other magnetic.
+    """
+    sign = -1 if ab in [16, 34] else 1
+    res = np.array([1e8, 1, 10, 3, 20])
+    model = {'depth': [0, 100, 250, 400], 'res': res,
+             'aniso': [1, 1.5, 1, 2, 1], 'freq': [0.1, 1, 10]}
+
+    def calc(src, rec, ab):
+        inp, sinp = _inp({**model, 'src': src, 'rec': rec}, ab=ab)
+        jac_etaH, jac_etaV = eta_seeds(*sinp)
+        out = fem_jac(*inp, jac_etaH=jac_etaH, jac_etaV=jac_etaV)
+        return out[0], out[3]*res
+
+    zcoords = [-20, 40, 180, 330, 500]
+    for zsrc in zcoords:
+        for zrec in zcoords:
+            src = [0, 0, zsrc]
+            rec = [300, 200, zrec+5]
+            EM1, J1 = calc(src, rec, ab)
+            EM2, J2 = calc(rec, src, ab % 10*10 + ab//10)
+            assert np.all(np.isfinite(EM1)) and np.all(np.isfinite(J1))
+            assert_allclose(EM1, sign*EM2, rtol=1e-5)
+            # Relative to the most sensitive layer (air: J ~ 0).
+            assert_allclose(J1, sign*J2, rtol=1e-5, atol=1e-5*np.abs(J1).max())
