@@ -37,7 +37,7 @@ jobs:
         case:
           - python-version: "3.12"
             name: minimal
-            conda: "numba 'numpy==2.0.0' 'empymod==2.6.0'"
+            conda: "numba 'numpy==2.0.0' 'empymod==2.6.3'"
           - python-version: "3.13"
             name: plain
             conda: "numba numpy empymod"

@@ -131,3 +131,30 @@ def test_gradient_false_delegates(monkeypatch):
     dipole(src=[0, 0, 100], rec=[1000, 0, 200], depth=[0, 300],
            res=[1e20, 1, 10], freqtime=1, verb=0, gradient=False)
     assert len(calls) == 1 and 'gradient' not in calls[0]
+
+
+@pytest.mark.parametrize("ab", [11, 13, 31, 33, 16, 34, 44, 66])
+def test_all_layer_pairs(ab):
+    """Finite and reciprocal for all layer pairs, also the outermost layers.
+
+    The first and last layers are infinitely thick. Swapping source and
+    receiver yields the same EM and J; with opposite sign if one is electric
+    and the other magnetic.
+    """
+    sign = -1 if ab in [16, 34] else 1
+    inp = {'depth': [0, 100, 250, 400], 'res': [1e8, 1, 10, 3, 20],
+           'aniso': [1, 1.5, 1, 2, 1], 'freqtime': [0.1, 1, 10], 'verb': 0,
+           'gradient': True}
+    zcoords = [-20, 40, 180, 330, 500]
+    for zsrc in zcoords:
+        for zrec in zcoords:
+            src = [0, 0, zsrc]
+            rec = [300, 200, zrec+5]
+            EM1, J1 = dipole(src, rec, ab=ab, **inp)
+            EM2, J2 = dipole(rec, src, ab=ab % 10*10 + ab//10, **inp)
+            assert np.all(np.isfinite(EM1)) and np.all(np.isfinite(J1))
+            assert_allclose(EM1, sign*EM2, rtol=1e-5)
+            # Relative to the most sensitive layer (air: J ~ 0).
+            atol = 1e-5*np.abs(J1*inp['res']).max()
+            assert_allclose(J1*inp['res'], sign*J2*inp['res'], rtol=1e-5,
+                            atol=atol)
