@@ -19,23 +19,26 @@ from empygrad.jacobian import _parse_jac, _stacked_eta_seeds
 # _parse_jac
 # ---------------------------------------------------------------------------
 
-@pytest.mark.parametrize("gradient", [False, np.False_])
-def test_parse_jac_false(gradient):
-    """gradient=False must disable the gradient path."""
-    assert _parse_jac(gradient) is None
-
-
-@pytest.mark.parametrize("gradient", [True, np.True_])
-def test_parse_jac_true(gradient):
-    """gradient=True must select the resistivity Jacobian."""
+@pytest.mark.parametrize("gradient", [True, np.True_, 'res', ['res'],
+                                      ('res', )])
+def test_parse_jac(gradient):
+    """True is the same as 'res'; the names are returned as a list."""
     assert _parse_jac(gradient) == ['res']
 
 
-@pytest.mark.parametrize("gradient", ['res', ['res'], 1, None])
-def test_parse_jac_invalid(gradient):
-    """Anything other than a boolean must raise a TypeError."""
-    with pytest.raises(TypeError, match="`gradient` must be True or False"):
+@pytest.mark.parametrize("gradient", [False, None, 1, [], [True], {'res': 1}])
+def test_parse_jac_wrong_type(gradient):
+    """Anything else than True, a name, or a list of names is an error."""
+    with pytest.raises(TypeError, match="must be True, a parameter name, or"):
         _parse_jac(gradient)
+
+
+def test_parse_jac_wrong_name():
+    """Unknown names and duplicates; the former lists what is available."""
+    with pytest.raises(ValueError, match=r"\['depth'\]; available: \['res"):
+        _parse_jac(['res', 'depth'])
+    with pytest.raises(ValueError, match="duplicates"):
+        _parse_jac(['res', 'res'])
 
 
 # ---------------------------------------------------------------------------

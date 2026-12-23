@@ -13,14 +13,15 @@ v0.2.x
 --------
 
 Requires empymod v2.7. The Jacobian is now available through empymod itself:
-``gradient=True`` in ``empymod.bipole`` and ``empymod.dipole`` returns
+``gradient='res'`` in ``empymod.bipole`` and ``empymod.dipole`` returns
 ``(EM, jac)``. empymod calls empygrad at the level of its ``fem`` function.
 
 - New module ``empygrad.jacobian``, with
 
   - ``fem_jac``: the frequency-domain field and its Jacobian; takes the
     arguments of ``empymod.model.fem`` plus the seeds;
-  - ``eta_seeds``: the seeds d(etaH)/d(res) and d(etaV)/d(res).
+  - ``eta_seeds``: the seeds d(etaH)/d(res) and d(etaV)/d(res); checks the
+    argument ``gradient`` of empymod (True, a name, or a list of names).
 
 - ``empygrad.bipole`` and ``empygrad.dipole`` (also in ``empygrad.model``) are
   now empymod's, re-exported: code written for v0.1 keeps working. The copies

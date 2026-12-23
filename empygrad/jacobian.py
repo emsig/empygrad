@@ -1,8 +1,10 @@
 """
 The Jacobian at the level of empymod's ``fem``.
 
-With ``gradient=True``, empymod's :func:`empymod.model.bipole` and
+With the keyword ``gradient``, empymod's :func:`empymod.model.bipole` and
 :func:`empymod.model.dipole` call :func:`eta_seeds` and :func:`fem_jac`.
+Released versions of empymod rely on these two functions: changes have to be
+backwards compatible (e.g., new optional keywords).
 """
 # Copyright 2016 The emsig community.
 #
@@ -43,8 +45,8 @@ def __dir__():
     return __all__
 
 
-def eta_seeds(etaH, res, aniso, freq):
-    r"""Return the seeds d(etaH)/d(res) and d(etaV)/d(res).
+def eta_seeds(etaH, res, aniso, freq, gradient=True):
+    r"""Return the seeds d(etaH)/d(p) and d(etaV)/d(p) of the parameters p.
 
     Parameters
     ----------
@@ -58,17 +60,22 @@ def eta_seeds(etaH, res, aniso, freq):
     freq : 1-D float array, length nfreq
         Frequencies (Hz).
 
+    gradient : True, str, or list of str, default: True
+        The parameter(s), as given to empymod. Currently only ``'res'``, for
+        which ``aniso`` is held fixed; True is the same as ``'res'``.
+
 
     Returns
     -------
-    jac_etaH, jac_etaV : complex ndarray, shape (nfreq, nlayer, nlayer)
-        ``jac_etaH[:, i, k]`` is the derivative of ``etaH[:, i]`` with
-        respect to ``res[k]``; ``aniso`` is held fixed. The input for
-        :func:`fem_jac`.
+    jac_etaH, jac_etaV : complex ndarray, shape (nfreq, nlayer, nparam)
+        The input for :func:`fem_jac`, with one column per layer for each
+        parameter, in the order of ``gradient``: ``nparam`` is ``nlayer`` times
+        the number of parameters. For ``'res'``, ``jac_etaH[:, i, k]`` is the
+        derivative of ``etaH[:, i]`` with respect to ``res[k]``.
 
     """
     jac_etaH, jac_etaV, _ = _stacked_eta_seeds(
-        _parse_jac(True), etaH, res, aniso, freq)
+        _parse_jac(gradient), etaH, res, aniso, freq)
     return jac_etaH, jac_etaV
 
 
@@ -94,7 +101,8 @@ def fem_jac(ab, off, angle, zsrc, zrec, lsrc, lrec, depth, freq, etaH, etaV,
         As in :func:`empymod.model.fem`.
 
     jac_etaH, jac_etaV : complex ndarray, shape (nfreq, nlayer, nparam)
-        Seeds, as returned by :func:`eta_seeds`.
+        Seeds, as returned by :func:`eta_seeds`. Column ``k`` can only depend
+        on layer ``k % nlayer``; other entries are ignored.
 
 
     Returns
@@ -128,25 +136,40 @@ def fem_jac(ab, off, angle, zsrc, zrec, lsrc, lrec, depth, freq, etaH, etaV,
 
 
 def _parse_jac(gradient):
-    r"""Normalise the ``gradient`` argument to ``None`` or a list of strings.
+    r"""Check ``gradient`` and return it as a list of parameter names.
 
     Parameters
     ----------
-    gradient : bool
-        The ``gradient`` argument of empymod's ``bipole``/``dipole``.
+    gradient : True, str, or list of str
+        The ``gradient`` argument of empymod's ``bipole``/``dipole``; True is
+        the same as ``'res'``.
 
     Returns
     -------
-    jac_params : None or list of str
-        ``None`` if ``gradient`` is False; otherwise the ordered list of
-        parameters to differentiate with respect to (``['res']``).
+    jac_params : list of str
+        The parameters to differentiate with respect to, in the given order.
     """
-    if not isinstance(gradient, (bool, np.bool_)):
+    if isinstance(gradient, (bool, np.bool_)) and gradient:
+        return ['res']
+
+    names = [gradient] if isinstance(gradient, str) else gradient
+    if (not isinstance(names, (list, tuple)) or len(names) == 0 or
+            not all(isinstance(name, str) for name in names)):
         raise TypeError(
-            f"`gradient` must be True or False; provided: {gradient!r}.")
-    if not gradient:
-        return None
-    return sorted(_ALL_JAC_PARAMS)
+            "`gradient` must be True, a parameter name, or a list of names; "
+            f"provided: {gradient!r}.")
+
+    unknown = [name for name in names if name not in _ALL_JAC_PARAMS]
+    if unknown:
+        raise ValueError(
+            f"`gradient` is not available for {unknown}; available: "
+            f"{sorted(_ALL_JAC_PARAMS)}. "
+            "See https://github.com/emsig/empygrad.")
+
+    if len(set(names)) < len(names):
+        raise ValueError(f"`gradient` contains duplicates: {gradient!r}.")
+
+    return list(names)
 
 
 def _stacked_eta_seeds(eta_params, etaH, res, aniso, freq):
