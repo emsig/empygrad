@@ -41,16 +41,16 @@ jobs:
         case:
           - python-version: "3.12"
             name: minimal
-            conda: "numba 'numpy==2.0.0' scipy scooby libdlf"
+            conda: "numba 'numpy==2.0.0' 'empymod==2.7.0'"
           - python-version: "3.13"
             name: plain
-            conda: "numba numpy scipy scooby libdlf"
+            conda: "numba numpy empymod"
           - python-version: "3.14"
             name: plain
-            conda: "numba numpy scipy scooby libdlf"
+            conda: "numba numpy empymod"
           - python-version: "3.15"
             name: plain
-            conda: "numba numpy scipy scooby libdlf"
+            conda: "numba numpy empymod"
 
     env:
       # Used for coveralls flag
@@ -106,12 +106,7 @@ jobs:
         shell: bash -l {0}
         run: |
           python -m pip install --upgrade pip
-          # TEMPORARY, until empymod v2.7 is released: empymod from git,
-          # empygrad without deps (requires empymod>=2.7). Then: empymod
-          # back into the conda install (minimal: 'empymod==2.7.0'), and
-          # `make install`.
-          python -m pip install --no-deps git+https://github.com/emsig/empymod
-          python -m pip install --no-deps -e .
+          make install
           pytest --cov=empygrad --cov-report=lcov
 
       - name: Coveralls

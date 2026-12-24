@@ -9,8 +9,10 @@ Version 0
 v0.2.x
 """"""
 
-*latest*
---------
+v0.2.0: Gradients through empymod
+---------------------------------
+
+**2026-12-24**
 
 Requires empymod v2.7. The Jacobian is now available through empymod itself:
 ``gradient='res'`` in ``empymod.bipole`` and ``empymod.dipole`` returns
